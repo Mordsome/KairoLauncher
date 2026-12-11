@@ -255,7 +255,8 @@ test('picker: your installs, and New install', async () => {
   await shot('06-picker-void')
   await kairo.hover()
   await expect(page.getByRole('button', { name: /^New install Kairo/ })).toBeVisible()
-  await expect(page.locator('.pick-soon')).toBeVisible()
+  // Kairo Lite is hidden until the 1.8.9 client exists.
+  await expect(page.locator('.pick-soon')).toHaveCount(0)
   // Arrow keys move between installs; Escape goes back.
   await kairo.focus()
   await page.keyboard.press('ArrowRight')
@@ -328,6 +329,13 @@ test('Kairo: any number of installs, and the real release', async () => {
     .poll(() => app.evaluate(() => (globalThis as unknown as { opened: string[] }).opened))
     .toEqual([expect.stringMatching(/^https:\/\/github\.com\/Mordsome\/Kairo\/releases\//)])
   await shot('04b-home-patch-notes')
+
+  // The rail's buttons show their names on hover.
+  await page.getByRole('button', { name: 'Library' }).hover()
+  await expect(page.locator('.railbtn:hover .rail-label')).toHaveText('Library')
+  await page.waitForTimeout(250)
+  await shot('04c-rail-label')
+  await page.mouse.move(700, 400)
 
   // The switch in Settings hides it.
   await page.getByRole('button', { name: 'Settings' }).click()
@@ -803,8 +811,9 @@ test('addons: only with Kairo, install, where they are used, update, uninstall',
 
   publish(
     addonRelease([
-      { id: 'plastic-menus', name: 'Plastic Menus', icon: true, group: 'themes' },
+      { id: 'plastic-menus', name: 'Plastic Menus', icon: true, preview: true, group: 'themes' },
       { id: 'void-trails', name: 'Void Trails', editions: ['void'], group: 'effects' },
+      { id: 'animations', name: 'Animations', editions: ['kairo'], group: 'effects' },
       { id: 'retro', name: 'Retro', group: 'themes', conflicts: ['plastic-menus'] },
       { id: 'mystery', name: 'Mystery', group: 'seasonal' }
     ])
@@ -818,24 +827,38 @@ test('addons: only with Kairo, install, where they are used, update, uninstall',
   await expect(plastic.locator('.addon-edition')).toHaveText(['Kairo', 'Kairo Void'])
   await shot('31-addons-list')
 
-  // Install: on for both editions; the choice offers what the addon is made for.
+  // Install: on for both editions; a switch for each edition it's made for, and its preview picture.
   await plastic.click()
+  await expect(page.locator('.addon-preview img')).toBeVisible()
   await page.getByRole('button', { name: 'Install', exact: true }).click()
   await expect(plastic).toContainText('Installed')
-  const choices = page.getByRole('radiogroup', { name: 'Used in' })
-  await expect(choices.getByRole('radio')).toHaveText(['Kairo and Kairo Void', 'Kairo only', 'Kairo Void only', 'Off'])
-  await expect(choices.getByRole('radio', { name: 'Kairo and Kairo Void' })).toHaveAttribute('aria-checked', 'true')
-  await choices.getByRole('radio', { name: 'Kairo Void only' }).click()
-  await expect(choices.getByRole('radio', { name: 'Kairo Void only' })).toHaveAttribute('aria-checked', 'true')
+  const switches = page.locator('.addon-switches').getByRole('switch')
+  await expect(switches).toHaveCount(2)
+  const inKairo = page.getByRole('switch', { name: 'Plastic Menus in Kairo', exact: true })
+  const inVoid = page.getByRole('switch', { name: 'Plastic Menus in Kairo Void' })
+  await expect(inKairo).toHaveAttribute('aria-checked', 'true')
+  await expect(inVoid).toHaveAttribute('aria-checked', 'true')
+  await inKairo.click()
+  await expect(inKairo).toHaveAttribute('aria-checked', 'false')
   await shot('32-addons-installed')
   const choice = () => page.evaluate(() => window.kairo.addons.state().then((s) => s.addons.find((a) => a.id === 'plastic-menus')?.choice))
-  expect(await choice()).toBe('void')
+  // The saved choice keeps its old form.
+  await expect.poll(choice).toBe('void')
 
-  // A Kairo Void-only addon offers only Kairo Void and Off.
+  // A Kairo Void-only addon has only the Kairo Void switch.
   await page.locator('.addonrow').filter({ hasText: 'Void Trails' }).click()
+  await expect(page.locator('.addon-preview-empty')).toBeVisible()
   await page.getByRole('button', { name: 'Install', exact: true }).click()
-  await expect(page.getByRole('radiogroup', { name: 'Used in' }).getByRole('radio')).toHaveText(['Kairo Void only', 'Off'])
+  await expect(page.locator('.addon-switches').getByRole('switch')).toHaveCount(1)
+  await expect(page.getByRole('switch', { name: 'Void Trails in Kairo Void' })).toBeVisible()
   expect(await page.evaluate(() => window.kairo.addons.setChoice('void-trails', 'kairo').then((r) => r.ok))).toBe(false)
+
+  // Animations: a Kairo switch, and "Built into Kairo Void".
+  await page.locator('.addonrow').filter({ hasText: 'Animations' }).click()
+  await page.getByRole('button', { name: 'Install', exact: true }).click()
+  await expect(page.locator('.addon-switches').getByRole('switch')).toHaveCount(1)
+  await expect(page.locator('.addon-switches')).toContainText('Built into Kairo Void')
+  await shot('32b-addons-built-in')
 
   // Two addons that don't go together: installing the second asks which one to keep.
   const retro = page.locator('.addonrow').filter({ hasText: 'Retro' })
@@ -853,14 +876,15 @@ test('addons: only with Kairo, install, where they are used, update, uninstall',
   await page.getByRole('button', { name: 'Uninstall Retro' }).click()
   await expect(retro).toContainText('Not installed')
   await plastic.click()
-  await page.getByRole('radiogroup', { name: 'Used in' }).getByRole('radio', { name: 'Kairo Void only' }).click()
+  await page.getByRole('switch', { name: 'Plastic Menus in Kairo Void' }).click()
   await expect.poll(choice).toBe('void')
 
   // A newer version in the catalogue: Update.
   publish(
     addonRelease([
       { id: 'plastic-menus', name: 'Plastic Menus', icon: true, version: '1.1.0', group: 'themes' },
-      { id: 'void-trails', name: 'Void Trails', editions: ['void'], group: 'effects' }
+      { id: 'void-trails', name: 'Void Trails', editions: ['void'], group: 'effects' },
+      { id: 'animations', name: 'Animations', editions: ['kairo'], group: 'effects' }
     ])
   )
   await page.getByRole('button', { name: 'Check for updates' }).click()
@@ -872,7 +896,7 @@ test('addons: only with Kairo, install, where they are used, update, uninstall',
   expect(await choice()).toBe('void')
 
   // Uninstall: gone from disk, back to Not installed.
-  for (const name of ['Plastic Menus', 'Void Trails']) {
+  for (const name of ['Plastic Menus', 'Void Trails', 'Animations']) {
     await page.locator('.addonrow').filter({ hasText: name }).click()
     await page.getByRole('button', { name: `Uninstall ${name}` }).click()
     await expect(page.locator('.addonrow').filter({ hasText: name })).toContainText('Not installed')

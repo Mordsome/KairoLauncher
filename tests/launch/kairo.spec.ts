@@ -91,7 +91,7 @@ async function playAndCheck(edition: 'kairo' | 'void', shot?: string) {
   if (existsSync(log)) rmSync(log)
   await page.getByRole('button', { name: /^Play Kairo/ }).click()
   // The first Kairo Void install asks the player to read a photosensitivity warning.
-  const warning = page.getByRole('dialog', { name: 'Photosensitivity warning' })
+  const warning = page.getByRole('alertdialog', { name: 'Kairo Void has flashing lights.' })
   if (await warning.waitFor({ timeout: 1500 }).then(() => true, () => false)) {
     await warning.getByRole('button', { name: 'I understand, install' }).click()
   }

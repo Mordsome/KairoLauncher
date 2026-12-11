@@ -41,7 +41,7 @@ test('warns before the first Kairo Void install', async () => {
 
   // "Not now" closes it and nothing downloads.
   await page.getByRole('button', { name: /^Play Kairo Void/ }).click()
-  const warning = page.getByRole('dialog', { name: 'Photosensitivity warning' })
+  const warning = page.getByRole('alertdialog', { name: 'Kairo Void has flashing lights.' })
   await expect(warning).toBeVisible()
   await expect(warning.getByRole('button', { name: 'Not now' })).toBeFocused()
   await page.waitForTimeout(500)

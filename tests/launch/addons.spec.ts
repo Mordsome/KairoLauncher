@@ -83,7 +83,7 @@ async function play(edition: 'kairo' | 'void'): Promise<string> {
     await page.getByRole('radio', { name: new RegExp(`^${name}, Minecraft`) }).click({ timeout: 5000 })
   }).toPass({ timeout: 60_000 })
   await page.getByRole('button', { name: new RegExp(`^Play ${name}`) }).click()
-  const warning = page.getByRole('dialog', { name: 'Photosensitivity warning' })
+  const warning = page.getByRole('alertdialog', { name: 'Kairo Void has flashing lights.' })
   if (await warning.waitFor({ timeout: 1500 }).then(() => true, () => false)) {
     await warning.getByRole('button', { name: 'I understand, install' }).click()
   }

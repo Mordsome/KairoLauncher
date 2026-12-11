@@ -231,6 +231,43 @@ input,
   background: rgba(255, 255, 255, 0.08);
 }
 
+.railbtn {
+  position: relative;
+}
+
+/* The button's name, beside it on hover and keyboard focus. */
+.rail-label {
+  position: absolute;
+  left: calc(100% + 14px);
+  top: 50%;
+  translate: -4px -50%;
+  padding: 6px 10px;
+  border-radius: var(--r-small);
+  background: var(--panel-solid, #15191f);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  transition:
+    opacity 0.15s ease,
+    translate 0.15s ease;
+}
+
+.railbtn:hover .rail-label,
+.railbtn:focus-visible .rail-label {
+  opacity: 1;
+  translate: 0 -50%;
+}
+
+:root[data-reduce-motion='true'] .rail-label {
+  transition: none;
+  translate: 0 -50%;
+}
+
 .railbtn[aria-current='page'] {
   background: var(--rail-active);
   color: var(--accent);
@@ -281,6 +318,11 @@ input,
   border-radius: var(--r-full);
   background: rgba(255, 255, 255, 0.22);
   transition: background-color 0.2s;
+}
+
+.switch:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .switch[aria-checked='true'] {

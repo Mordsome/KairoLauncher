@@ -79,6 +79,7 @@ export interface FakeAddon {
   minecraft?: string
   api?: number
   icon?: boolean
+  preview?: boolean
   group?: string
   conflicts?: string[]
 }
@@ -91,6 +92,7 @@ export function addonRelease(addons: FakeAddon[]): Record<string, Buffer> {
     const file = `kairo-addon-${a.id}-${version}.jar`
     files[file] = fakeAddonJar(a.id, version)
     if (a.icon) files[`${a.id}.png`] = tinyPng()
+    if (a.preview) files[`${a.id}-preview.png`] = tinyPng()
     return {
       id: a.id,
       name: a.name ?? a.id,
@@ -101,6 +103,7 @@ export function addonRelease(addons: FakeAddon[]): Record<string, Buffer> {
       sha256: sha256(files[file]),
       size: files[file].length,
       ...(a.icon ? { icon: `${a.id}.png` } : {}),
+      ...(a.preview ? { preview: `${a.id}-preview.png` } : {}),
       editions: a.editions ?? ['kairo', 'void'],
       api: a.api ?? 1,
       kairo: a.kairo ?? '>=0.3.0',

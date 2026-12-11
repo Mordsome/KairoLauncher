@@ -39,13 +39,16 @@ export function HomeScreen({ active }: { active: boolean }) {
 function PatchNotesCard() {
   const show = useStore((s) => s.settings.showPatchNotes)
   const latest = useStore((s) => s.kairo?.latest ?? null)
+  // The selected edition's notes (Kairo's for anything that isn't Kairo Void).
+  const edition = useStore((s) => (s.selection.edition === 'void' ? 'void' : 'kairo'))
   if (!show || !latest?.notes) return null
-  const { points, url } = latest.notes
+  const { url } = latest.notes
+  const points = latest.notes.byEdition?.[edition] ?? latest.notes.points
   return (
     <aside className="notes" aria-labelledby="notes-title">
       <span className="notes-kicker">Patch notes</span>
       <h2 id="notes-title" className="notes-title">
-        What's new in Kairo {latest.version}
+        What's new in {edition === 'void' ? 'Kairo Void' : 'Kairo'} {latest.version}
       </h2>
       {points.length ? (
         <ul className="notes-list">

@@ -322,6 +322,8 @@ export interface KairoInstallInfo {
 /** A Kairo release's patch notes, as plain text. */
 export interface PatchNotes {
   points: string[]
+  /** The shared points plus each edition's own (release notes with a Kairo and a Kairo Void part). */
+  byEdition?: { kairo: string[]; void: string[] }
   /** The release page on GitHub (Mordsome/Kairo), or null if it isn't one. */
   url: string | null
 }
@@ -364,6 +366,8 @@ export interface AddonView {
   tags: string[]
   /** Shown through kairo-icon://addon/<id>. */
   hasIcon: boolean
+  /** A preview picture, shown through kairo-icon://addon-preview/<id>. */
+  hasPreview: boolean
   /** Installed version, or null. */
   installed: string | null
   choice: AddonChoice

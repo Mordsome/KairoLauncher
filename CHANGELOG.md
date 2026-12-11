@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.3.0: easier, and matching Kairo 0.5.0
+
+Easier to use, with every option kept: home layouts, backgrounds, per-install looks and every install type.
+Launchers on 0.2.0 update to this by themselves.
+
+### Addons
+
+- **Two switches, Kairo and Kairo Void**, instead of four "Used in" buttons. Only the editions an addon is made for
+  get a switch; for Animations and Combat Effects, Kairo Void says "Built into Kairo Void". Your choices are kept.
+- **A preview picture** of each addon in its panel, from the addons list (checked against `SHA256SUMS.txt`), or a
+  clean placeholder when it has none.
+- **"Keep Kairo updated" updates that install's addons too**, and now says so.
+
+### Home and the rail
+
+- **Patch notes follow the edition:** "What's new in Kairo Void 0.5.0" when Kairo Void is selected, with the points
+  for both editions and Kairo Void's own.
+- **Names on the rail:** Home, Library, Addons and Settings show their names on hover and keyboard focus.
+- **Kairo Lite is hidden** for now. The 1.8.9 client comes back under its own name once it exists.
+
+### Matching Kairo 0.5.0
+
+- The same colours (Kairo Void's violet #B07BFF and the logo's orange), the same names and JetBrains Mono for mono
+  text, in the launcher and on its website.
+- Kairo Void's photosensitivity warning has the same calm look as the client's "Before we start": soft black and
+  white text.
+
 ## 0.2.0: addons
 
 Addons for Kairo and Kairo Void, restarting the game from Kairo 0.4.0, and a one-command install on Linux.

@@ -8,7 +8,7 @@ import { RELEASE_KEY, REQUIRE_KAIRO_SIGNATURE } from '../releaseKey'
 import { hashFile, kairoStatement, verifyStatement } from '../signature'
 import { TEST_FILE, testKairoDir } from '../testRelease'
 import type { PatchNotes } from '../../shared/api'
-import { notePoints } from './notes'
+import { editionNotes, notePoints } from './notes'
 
 // Kairo releases on GitHub. A release counts only if it has both jars and a
 // SHA256SUMS.txt that lists them: anything we can't verify is never installed.
@@ -96,6 +96,7 @@ async function resolveLatest(signal?: AbortSignal): Promise<KairoRelease> {
       publishedAt: r.published_at,
       notes: {
         points: notePoints(r.body),
+        byEdition: editionNotes(r.body),
         // Only ever a link into Mordsome's own release pages.
         url: typeof r.html_url === 'string' && r.html_url.startsWith('https://github.com/Mordsome/Kairo/releases/') ? r.html_url : null
       },

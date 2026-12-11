@@ -88,13 +88,6 @@ export function Picker({ visible, rootRef }: Props) {
             <span>Kairo, a loader, plain Minecraft or a modpack</span>
           </span>
         </button>
-        <div className="pick-tile pick-soon" aria-label="Kairo Lite for Minecraft 1.8.9, coming soon">
-          <InstallBanner kind="lite" className="pick-banner" />
-          <span className="tile-text">
-            <b>Kairo Lite</b>
-            <span>Minecraft 1.8.9 · Coming soon</span>
-          </span>
-        </div>
       </div>
 
       {adding && (

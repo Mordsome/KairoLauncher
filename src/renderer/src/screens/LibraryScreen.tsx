@@ -186,17 +186,6 @@ export function LibraryScreen({ active }: { active: boolean }) {
               )
             })}
             {installs.length === 0 && <p className="modal-note">No installs yet. Make one with New install.</p>}
-            <button type="button" className="librow" disabled aria-label="Kairo Lite for Minecraft 1.8.9, coming soon">
-              <InstallBanner kind="lite" />
-              <span className="librow-text">
-                <span className="librow-head">
-                  <b className="librow-name">Kairo Lite</b>
-                  <span className="mc-chip">1.8.9</span>
-                </span>
-                <span className="librow-sub">The Kairo look for classic PvP</span>
-              </span>
-              <span className="librow-state">Coming soon</span>
-            </button>
           </div>
         </section>
 
@@ -250,7 +239,7 @@ export function LibraryScreen({ active }: { active: boolean }) {
                 <span>
                   Keep Kairo updated
                   <br />
-                  <span className="keep-sub">Fabric API and Sodium update with it</span>
+                  <span className="keep-sub">Fabric API, Sodium and your addons update with it</span>
                 </span>
                 <input
                   type="checkbox"

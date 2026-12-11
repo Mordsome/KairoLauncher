@@ -86,6 +86,20 @@ describe('the catalogue', () => {
     expect(await ids()).toEqual(['plastic-menus', 'second-one'])
   })
 
+  it('reads a preview picture only when SHA256SUMS.txt lists it', async () => {
+    const files = addonRelease([{ id: 'plastic-menus', preview: true }, { id: 'second-one', preview: true }])
+    // second-one's preview isn't in SHA256SUMS.txt: no preview for it.
+    files['SHA256SUMS.txt'] = Buffer.from(
+      files['SHA256SUMS.txt']!.toString('utf8').split('\n').filter((l) => !l.includes('second-one-preview')).join('\n')
+    )
+    publish(files)
+    const r = await catalogue()
+    expect(r.catalogue?.addons.map((a) => [a.id, a.preview?.file ?? null])).toEqual([
+      ['plastic-menus', 'plastic-menus-preview.png'],
+      ['second-one', null]
+    ])
+  })
+
   it('GitHub down with nothing from before: "can\'t be reached"', async () => {
     net.releases = 'down'
     expect((await catalogue()).status).toBe('offline')

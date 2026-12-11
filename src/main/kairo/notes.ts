@@ -74,3 +74,35 @@ export function notePoints(body: string | null | undefined): string[] {
   if (intro) return [shorten(plain(intro))]
   return bulletsOf(lines).slice(0, MAX_POINTS).map(shorten)
 }
+
+/** A heading for one edition's part: "### Kairo", "### Kairo Void" (also "In Kairo Void", "Kairo Void only"). */
+const EDITION_HEADING = /^\s*#{1,6}\s*(?:in\s+|for\s+)?kairo(\s+void)?\b/i
+
+/**
+ * The points for each edition. Release notes have a part for both editions (the "what's new" bullets) and a part for
+ * each one, under a "Kairo" and a "Kairo Void" heading; each edition gets the shared points plus its own (at most
+ * four, its own at least two of them when there are). Notes without edition parts give both editions the same points.
+ */
+export function editionNotes(body: string | null | undefined): { kairo: string[]; void: string[] } {
+  if (!body) return { kairo: [], void: [] }
+  const lines = body.split(/\r?\n/)
+  const own: { kairo: string[]; void: string[] } = { kairo: [], void: [] }
+  const inEdition = new Array<boolean>(lines.length).fill(false)
+  let found = false
+  for (let i = 0; i < lines.length; i++) {
+    const m = EDITION_HEADING.exec(lines[i]!)
+    if (!m || !HEADING.test(lines[i]!)) continue
+    const end = lines.findIndex((line, j) => j > i && HEADING.test(line))
+    const stop = end < 0 ? lines.length : end
+    for (let j = i; j < stop; j++) inEdition[j] = true
+    own[m[1] ? 'void' : 'kairo'].push(...bulletsOf(lines.slice(i + 1, stop)))
+    found = true
+  }
+  const shared = notePoints(lines.filter((_, i) => !inEdition[i]).join('\n'))
+  if (!found) return { kairo: shared, void: shared }
+  const pick = (mine: string[]): string[] => {
+    const ownCount = Math.min(mine.length, Math.max(2, MAX_POINTS - shared.length))
+    return [...shared.slice(0, MAX_POINTS - ownCount), ...mine.slice(0, ownCount).map(shorten)]
+  }
+  return { kairo: pick(own.kairo), void: pick(own.void) }
+}

@@ -1,23 +1,28 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { AddonChoice, AddonClash, AddonsResult, AddonsState, AddonView, KairoEdition } from '../../../shared/api'
 import { Modal } from '../components/Modal'
-import { rovingKeyDown, rovingTabIndex } from '../components/roving'
+import { Switch } from '../components/Switch'
 import { groupAddons } from '../state/addonGroups'
 import { useStore } from '../state/store'
 
 // Addons: small official extras for Kairo and Kairo Void, from
-// Mordsome/KairoAddons. Chosen once for the whole launcher; each one can be
-// on for both editions, one of them, or off. Changes apply the next time the
-// game starts.
+// Mordsome/KairoAddons. Chosen once for the whole launcher: a switch for each
+// edition it's made for. Changes apply the next time the game starts.
 
 const EDITION: Record<KairoEdition, string> = { kairo: 'Kairo', void: 'Kairo Void' }
+const EDITIONS: KairoEdition[] = ['kairo', 'void']
 
-const CHOICES: { id: AddonChoice; name: string; needs: KairoEdition[] }[] = [
-  { id: 'both', name: 'Kairo and Kairo Void', needs: ['kairo', 'void'] },
-  { id: 'kairo', name: 'Kairo only', needs: ['kairo'] },
-  { id: 'void', name: 'Kairo Void only', needs: ['void'] },
-  { id: 'off', name: 'Off', needs: [] }
-]
+/** Part addons whose features Kairo Void already has built in. */
+const BUILT_INTO_VOID = new Set(['animations', 'combat-effects'])
+
+/** Whether an addon is on in an edition (the saved choice keeps its old form: both, kairo, void or off). */
+function onIn(choice: AddonChoice, edition: KairoEdition): boolean {
+  return choice === 'both' || choice === edition
+}
+
+function choiceOf(kairo: boolean, voidOn: boolean): AddonChoice {
+  return kairo && voidOn ? 'both' : kairo ? 'kairo' : voidOn ? 'void' : 'off'
+}
 
 function stateLabel(a: AddonView): { text: string; tone?: 'muted' | 'update' } {
   if (!a.installed) return { text: 'Not installed', tone: 'muted' }
@@ -38,6 +43,24 @@ function AddonIcon({ addon, big }: { addon: AddonView; big?: boolean }) {
     )
   }
   return <img className={cls} src={`kairo-icon://addon/${addon.id}`} alt="" onError={() => setFailed(true)} />
+}
+
+/** The addon's own preview picture, or a clean placeholder. */
+function AddonPreview({ addon }: { addon: AddonView }) {
+  const [failed, setFailed] = useState(false)
+  useEffect(() => setFailed(false), [addon.id])
+  if (!addon.hasPreview || failed) {
+    return (
+      <div className="addon-preview addon-preview-empty" aria-hidden="true">
+        <AddonIcon addon={addon} big />
+      </div>
+    )
+  }
+  return (
+    <div className="addon-preview">
+      <img src={`kairo-icon://addon-preview/${addon.id}`} alt={`${addon.name} in use`} onError={() => setFailed(true)} />
+    </div>
+  )
 }
 
 function Editions({ editions }: { editions: KairoEdition[] }) {
@@ -173,6 +196,8 @@ export function AddonsScreen({ active }: { active: boolean }) {
               </span>
             </div>
 
+            <AddonPreview addon={detail} />
+
             <p className="addon-desc scroll">
               {detail.description ||
                 detail.summary ||
@@ -180,32 +205,44 @@ export function AddonsScreen({ active }: { active: boolean }) {
             </p>
 
             {detail.installed && (
-              <div className="addon-choice">
-                <span className="field-label" id="addon-choice-label">
-                  Used in
-                </span>
-                <div
-                  role="radiogroup"
-                  aria-labelledby="addon-choice-label"
-                  className="seg addon-choices"
-                  data-roving
-                  onKeyDown={(e) => rovingKeyDown(e, { select: true })}
-                >
-                  {CHOICES.filter((c) => c.needs.every((e) => detail.editions.includes(e))).map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      role="radio"
-                      className="seg-item"
-                      aria-checked={detail.choice === c.id}
-                      tabIndex={rovingTabIndex(detail.choice === c.id)}
-                      disabled={busy !== null}
-                      onClick={() => void act('choice', () => window.kairo.addons.setChoice(detail.id, c.id))}
-                    >
-                      {c.name}
-                    </button>
-                  ))}
-                </div>
+              <div className="addon-switches" role="group" aria-label={`Where ${detail.name} is on`}>
+                {EDITIONS.map((e) => {
+                  if (detail.editions.includes(e)) {
+                    const on = onIn(detail.choice, e)
+                    return (
+                      <div key={e} className="setting-row addon-switch">
+                        <span className="setting-text">
+                          <span className="setting-name">{EDITION[e]}</span>
+                          <span className="setting-desc">{on ? 'On' : 'Off'}</span>
+                        </span>
+                        <Switch
+                          checked={on}
+                          label={`${detail.name} in ${EDITION[e]}`}
+                          disabled={busy !== null}
+                          onChange={(next) =>
+                            void act('choice', () =>
+                              window.kairo.addons.setChoice(
+                                detail.id,
+                                choiceOf(e === 'kairo' ? next : onIn(detail.choice, 'kairo'), e === 'void' ? next : onIn(detail.choice, 'void'))
+                              )
+                            )
+                          }
+                        />
+                      </div>
+                    )
+                  }
+                  if (e === 'void' && BUILT_INTO_VOID.has(detail.id)) {
+                    return (
+                      <div key={e} className="setting-row addon-switch">
+                        <span className="setting-text">
+                          <span className="setting-name">{EDITION[e]}</span>
+                          <span className="setting-desc">Built into Kairo Void</span>
+                        </span>
+                      </div>
+                    )
+                  }
+                  return null
+                })}
               </div>
             )}
 

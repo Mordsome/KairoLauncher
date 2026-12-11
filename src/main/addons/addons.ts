@@ -208,6 +208,7 @@ export async function addonsState(fresh = false): Promise<AddonsState> {
       editions: needs.editions,
       tags: c?.tags ?? [],
       hasIcon: !!c?.icon,
+      hasPreview: !!c?.preview,
       installed: i?.version ?? null,
       choice,
       update: i && c && c.version !== i.version && newer(c.version, i.version) ? c.version : null,
@@ -405,6 +406,25 @@ export async function addonsForLaunch(edition: Edition, kairoVersion: string, mc
     jars.push(path)
   }
   return { jars, notes }
+}
+
+// Previews: only the one the catalogue lists, checked against SHA256SUMS.txt and to be a real PNG or JPEG.
+const previews = new Map<string, { bytes: Buffer; mime: string }>()
+
+export async function addonPreview(id: string): Promise<{ bytes: Buffer; mime: string } | null> {
+  if (!ADDON_ID.test(id)) return null
+  const result = await addonCatalogue()
+  const c = result.catalogue?.addons.find((a) => a.id === id)
+  if (!c?.preview) return null
+  const hit = previews.get(c.preview.sha256)
+  if (hit) return hit
+  const bytes = await catalogueFile(result.catalogue!, c.preview.file, 2 * 1024 * 1024)
+  const mime = sniffImage(bytes)?.mime
+  if (sha256Hex(bytes) !== c.preview.sha256 || (mime !== 'image/png' && mime !== 'image/jpeg')) return null
+  const picture = { bytes, mime }
+  if (previews.size > 40) previews.delete(previews.keys().next().value!)
+  previews.set(c.preview.sha256, picture)
+  return picture
 }
 
 // Icons: only the ones the catalogue lists, checked against SHA256SUMS.txt and to be real PNGs.

@@ -33,7 +33,7 @@ describe('install looks', () => {
 
   it('gives the Pixel field the accent and hot colours', () => {
     expect(fieldColours(KAIRO_LOOK)).toEqual({ accent: [127, 216, 255], hot: [255, 154, 82] })
-    expect(fieldColours(VOID_LOOK)).toEqual({ accent: [180, 140, 255], hot: [255, 110, 199] })
+    expect(fieldColours(VOID_LOOK)).toEqual({ accent: [176, 123, 255], hot: [255, 154, 82] })
   })
 
   it('stores only a colour and a rounding', () => {

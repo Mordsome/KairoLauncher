@@ -23,17 +23,29 @@ export function Rail() {
       <Logo className="rail-logo" />
       <button type="button" className="railbtn" aria-label="Home" aria-current={current('home')} onClick={() => go('home')}>
         <HomeIcon />
+        <span className="rail-label" aria-hidden="true">
+          Home
+        </span>
       </button>
       <button type="button" className="railbtn" aria-label="Library" aria-current={current('library')} onClick={() => go('library')}>
         <LibraryIcon />
+        <span className="rail-label" aria-hidden="true">
+          Library
+        </span>
       </button>
       {showAddons && (
         <button type="button" className="railbtn railbtn-in" aria-label="Addons" aria-current={current('addons')} onClick={() => go('addons')}>
           <AddonsIcon />
+        <span className="rail-label" aria-hidden="true">
+          Addons
+        </span>
         </button>
       )}
       <button type="button" className="railbtn" aria-label="Settings" aria-current={current('settings')} onClick={() => go('settings')}>
         <SettingsIcon />
+        <span className="rail-label" aria-hidden="true">
+          Settings
+        </span>
       </button>
       <button
         type="button"

@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { readdir, rename, rm } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import type { InstalledMod, InstallLoader, ModCheck, ModSearch, ModSort } from '../../shared/api'
-import { addonIcon } from '../addons/addons'
+import { addonIcon, addonPreview } from '../addons/addons'
 import { KairoError } from '../errors'
 import { Stage } from '../game/runtime'
 import { sniffImage } from '../imageSniff'
@@ -220,6 +220,13 @@ export function serveModIcons(): void {
       const png = await addonIcon(id).catch(() => null)
       return png
         ? new Response(new Uint8Array(png), { status: 200, headers: { 'Content-Type': 'image/png', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'max-age=3600' } })
+        : none()
+    }
+    // kairo-icon://addon-preview/<id>: an addon's preview picture, the same way.
+    if (url.host === 'addon-preview') {
+      const picture = await addonPreview(id).catch(() => null)
+      return picture
+        ? new Response(new Uint8Array(picture.bytes), { status: 200, headers: { 'Content-Type': picture.mime, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'max-age=3600' } })
         : none()
     }
     if (url.host !== 'modrinth' || !PROJECT_ID.test(id)) return none()

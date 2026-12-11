@@ -1808,14 +1808,35 @@ html[data-reduce-motion='true'] .pick-tile {
   overflow: auto;
 }
 
-.addon-choice {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.addon-preview {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-small);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  flex: none;
 }
 
-.addon-choices {
-  flex-wrap: wrap;
+.addon-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.addon-preview-empty {
+  display: grid;
+  place-items: center;
+  opacity: 0.55;
+}
+
+.addon-switches {
+  display: flex;
+  flex-direction: column;
+}
+
+.addon-switch {
+  padding: 10px 0;
 }
 
 .addon-note {
@@ -1882,4 +1903,82 @@ html[data-reduce-motion='true'] .pick-tile {
   color: var(--ink);
   background: var(--panel);
   border: 1px solid var(--line);
+}
+
+/* The calm warning look, as in the client's "Before we start": soft black, a faint lift of light in the middle,
+   white text in one column that fades and rises in. */
+.modal-backdrop[data-tone='warning'] {
+  padding: 48px;
+  background: radial-gradient(ellipse 60% 50% at 50% 45%, rgba(255, 255, 255, 0.06), transparent 70%), #111113;
+  backdrop-filter: none;
+}
+
+.modal[data-tone='warning'] {
+  width: min(620px, 100%);
+  align-items: center;
+  text-align: center;
+  gap: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+  animation: warning-in 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) 0.15s both;
+}
+
+.modal[data-tone='warning'] .modal-title {
+  font-size: 34px;
+  line-height: 1.15;
+  color: #fff;
+}
+
+.modal[data-tone='warning'] .modal-text {
+  font-size: 16px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.modal[data-tone='warning'] .modal-note {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.modal[data-tone='warning'] .modal-actions {
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.modal-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.modal-kicker::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #b07bff;
+}
+
+@keyframes warning-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+:root[data-reduce-motion='true'] .modal[data-tone='warning'] {
+  animation: modal-fade 0.3s ease-out both;
+}
+
+.modal[data-tone='warning'] .btn-accent[data-edition='void'] {
+  background: #b07bff;
+  color: #120a1f;
 }

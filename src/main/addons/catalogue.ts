@@ -47,6 +47,8 @@ const HEX64 = /^[0-9a-f]{64}$/
 /** A version range in Fabric's notation (">=0.3.0", "~26.3"): no other characters. */
 const RANGE = /^[0-9A-Za-z.<>=~^*+ -]{1,60}$/
 const ICON = /^[a-z0-9][a-z0-9-]{0,39}\.png$/
+/** The addon's preview picture: a PNG or JPEG of it in use, next to its icon. */
+const PREVIEW = /^[a-z0-9][a-z0-9-]{0,59}\.(png|jpg)$/
 const TAG = /^addons-\d{1,6}$/
 
 /** The only shape an addon jar's name may have. */
@@ -64,6 +66,8 @@ export interface CatalogueAddon {
   sha256: string
   size: number
   icon: { file: string; sha256: string } | null
+  /** Optional: a picture of the addon in use, shown in its detail panel. */
+  preview: { file: string; sha256: string } | null
   editions: Edition[]
   api: number
   kairo: string
@@ -132,12 +136,17 @@ function parseAddon(item: unknown, sums: Map<string, string>): CatalogueAddon | 
   let icon: CatalogueAddon['icon'] = null
   const iconName = a['icon']
   if (typeof iconName === 'string' && ICON.test(iconName) && sums.has(iconName)) icon = { file: iconName, sha256: sums.get(iconName)! }
+  let preview: CatalogueAddon['preview'] = null
+  const previewName = a['preview']
+  if (typeof previewName === 'string' && PREVIEW.test(previewName) && sums.has(previewName)) {
+    preview = { file: previewName, sha256: sums.get(previewName)! }
+  }
 
   const tags = Array.isArray(a['tags'])
     ? a['tags'].filter((t): t is string => typeof t === 'string' && /^[a-z0-9-]{1,30}$/.test(t)).slice(0, 10)
     : []
   return {
-    id, name, summary, description, version, file, sha256, size, icon, editions: editions as Edition[], api, kairo, minecraft, tags,
+    id, name, summary, description, version, file, sha256, size, icon, preview, editions: editions as Edition[], api, kairo, minecraft, tags,
     group: addonGroup(a['group']),
     conflicts: addonConflicts(a['conflicts'], id)
   }
@@ -181,10 +190,11 @@ function fromRaw(raw: Raw): Catalogue | null {
   const addons = parseCatalogue(json, sums)
   if (!addons) return null
   const ok = (url: string | undefined) => typeof url === 'string' && (url.startsWith(DOWNLOAD_PREFIX) || testFilePath(url) !== null)
-  // An addon whose jar isn't in the release is left out; a missing icon is just no icon.
+  // An addon whose jar isn't in the release is left out; a missing icon or preview is just none.
   const listed = addons
     .filter((a) => ok(raw.urls[a.file]))
     .map((a) => (a.icon && !ok(raw.urls[a.icon.file]) ? { ...a, icon: null } : a))
+    .map((a) => (a.preview && !ok(raw.urls[a.preview.file]) ? { ...a, preview: null } : a))
   return { tag: raw.tag, addons: listed, urls: raw.urls }
 }
 

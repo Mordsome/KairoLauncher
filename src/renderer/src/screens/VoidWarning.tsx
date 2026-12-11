@@ -1,7 +1,10 @@
 import { Modal } from '../components/Modal'
 import { useStore } from '../state/store'
 
-/** Shown once, before Kairo Void is installed for the first time. */
+/**
+ * Shown once, before Kairo Void is installed for the first time. The same calm look as the client's "Before we start":
+ * soft black, white text, nothing moving but the words coming in.
+ */
 export function VoidWarning() {
   const open = useStore((s) => s.voidWarning)
   const accept = useStore((s) => s.acceptVoidWarning)
@@ -9,15 +12,17 @@ export function VoidWarning() {
   if (!open) return null
   return (
     <Modal
-      title="Photosensitivity warning"
+      tone="warning"
+      kicker="Before you install"
+      title="Kairo Void has flashing lights."
       onClose={close}
       actions={
         <>
+          <button type="button" className="btn-accent" onClick={accept} data-edition="void">
+            I understand, install
+          </button>
           <button type="button" className="btn-ghost" onClick={close} data-autofocus>
             Not now
-          </button>
-          <button type="button" className="btn-accent" onClick={accept}>
-            I understand, install
           </button>
         </>
       }
@@ -30,6 +35,7 @@ export function VoidWarning() {
         If you or anyone in your family has epilepsy or has had a seizure, talk to a doctor before playing. Stop right away if you
         feel dizzy, sick or disoriented, or notice blurred vision or twitching.
       </p>
+      <p className="modal-note">In the game, Settings has Fewer flashes and Reduce motion.</p>
     </Modal>
   )
 }

@@ -8,6 +8,10 @@ interface Props {
   /** Buttons at the bottom. */
   actions?: ReactNode
   wide?: boolean
+  /** "warning": the calm full-window look of the client's "Before we start" (soft black, white text). */
+  tone?: 'warning'
+  /** A small label over the title (the warning look). */
+  kicker?: string
 }
 
 /**
@@ -15,13 +19,16 @@ interface Props {
  * and focus goes back to where it was when it closes. It renders at the top
  * of the page, above every screen.
  */
-export function Modal({ title, onClose, children, actions, wide }: Props) {
+export function Modal({ title, onClose, children, actions, wide, tone, kicker }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const titleId = useId()
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null
-    const first = box.current?.querySelector<HTMLElement>('[data-autofocus], input, button:not([disabled]), [tabindex="0"]')
+    // The marked one wins wherever it is; else the first field or button.
+    const first =
+      box.current?.querySelector<HTMLElement>('[data-autofocus]') ??
+      box.current?.querySelector<HTMLElement>('input, button:not([disabled]), [tabindex="0"]')
     first?.focus()
     return () => before?.focus()
   }, [])
@@ -49,8 +56,17 @@ export function Modal({ title, onClose, children, actions, wide }: Props) {
   }
 
   return createPortal(
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} className={wide ? 'modal modal-wide' : 'modal'} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown}>
+    <div className="modal-backdrop" data-tone={tone} onMouseDown={(e) => tone !== 'warning' && e.target === e.currentTarget && onClose()}>
+      <div
+        ref={box}
+        className={wide ? 'modal modal-wide' : 'modal'}
+        data-tone={tone}
+        role={tone === 'warning' ? 'alertdialog' : 'dialog'}
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onKeyDown={onKeyDown}
+      >
+        {kicker && <span className="modal-kicker">{kicker}</span>}
         <h2 id={titleId} className="modal-title">
           {title}
         </h2>

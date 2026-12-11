@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { notePoints } from '../../src/main/kairo/notes'
+import { editionNotes, notePoints } from '../../src/main/kairo/notes'
 
 describe('patch notes', () => {
   it('takes the bullet points, as plain text', () => {
@@ -64,5 +64,26 @@ describe('patch notes', () => {
     expect(notePoints('')).toEqual([])
     expect(notePoints(null)).toEqual([])
     expect(notePoints('## Only a heading')).toEqual([])
+  })
+
+  it('gives each edition the shared points plus its own part', () => {
+    const body = [
+      '## What\'s new',
+      '- The new first start',
+      '- One HUD style for every HUD mod',
+      '### Kairo',
+      '- Real pictures on every style tile',
+      '### Kairo Void',
+      '- One switch per Visuals row',
+      '- Hearts on every row'
+    ].join('\n')
+    const notes = editionNotes(body)
+    expect(notes.kairo).toEqual(['The new first start', 'One HUD style for every HUD mod', 'Real pictures on every style tile'])
+    expect(notes.void).toEqual(['The new first start', 'One HUD style for every HUD mod', 'One switch per Visuals row', 'Hearts on every row'])
+  })
+
+  it('gives both editions the same points when the notes have no edition parts', () => {
+    const body = '## New\n- A minimap\n- Faster blur'
+    expect(editionNotes(body)).toEqual({ kairo: ['A minimap', 'Faster blur'], void: ['A minimap', 'Faster blur'] })
   })
 })

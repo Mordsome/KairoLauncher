@@ -43,6 +43,7 @@ export const EDITIONS: Record<EditionId, Edition> = {
     blurb: 'Kairo turned all the way up: energy blades, nine atmospheres and a cosmic night sky.',
     versions: [{ mc: '26.3', sub: `Kairo Void ${KAIRO_VERSION} · latest` }]
   },
+  // Hidden for now (not in the picker or the Library): the 1.8.9 client comes back under its own name once it exists.
   lite: {
     id: 'lite',
     name: 'Lite',
