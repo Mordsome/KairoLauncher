@@ -1,5 +1,6 @@
 import '@fontsource-variable/outfit'
 import '@fontsource-variable/pixelify-sans'
+import '@fontsource-variable/jetbrains-mono'
 import './styles/theme.css'
 import './styles/base.css'
 import './styles/home.css'

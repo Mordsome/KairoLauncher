@@ -64,6 +64,7 @@
 
   --font: 'Outfit Variable', 'Outfit', system-ui, sans-serif;
   --pixel: 'Pixelify Sans Variable', 'Pixelify Sans', 'Outfit Variable', sans-serif;
+  --mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Consolas, monospace;
 
   --theme-fade: 0.6s ease;
   transition:

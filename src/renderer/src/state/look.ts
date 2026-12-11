@@ -6,7 +6,7 @@ import type { InstallLook, Rounding } from '../../../shared/api'
 // variables on <html>, so the launcher, Aurora and the Pixel field all follow.
 
 export const KAIRO_LOOK: InstallLook = { accent: '#7fd8ff', rounding: 'round' }
-export const VOID_LOOK: InstallLook = { accent: '#b48cff', rounding: 'sharp' }
+export const VOID_LOOK: InstallLook = { accent: '#b07bff', rounding: 'sharp' }
 
 /** Ready-made accents shown in the Appearance dialog. */
 export const SWATCHES: { name: string; accent: string }[] = [
@@ -63,9 +63,9 @@ const VOID_COLOURS: Record<string, string> = {
   '--glow-soft': 'rgba(160, 110, 255, 0.18)',
   '--ink': '#f4eeff',
   '--ink2': '#c9b9ec',
-  '--accent': '#b48cff',
+  '--accent': '#b07bff',
   '--accent-ink': '#1a0838',
-  '--hot': '#ff6ec7',
+  '--hot': '#ff9a52',
   '--hot-ink': '#2a0520',
   '--line': 'rgba(190, 150, 255, 0.28)',
   '--line-soft': 'rgba(190, 150, 255, 0.18)',
@@ -74,9 +74,9 @@ const VOID_COLOURS: Record<string, string> = {
   '--card': 'rgba(160, 110, 255, 0.1)',
   '--card-line': 'rgba(190, 150, 255, 0.26)',
   '--split-line': 'rgba(26, 8, 56, 0.4)',
-  '--sel-bg': 'rgba(180, 140, 255, 0.24)',
+  '--sel-bg': 'rgba(176, 123, 255, 0.24)',
   '--sel-line': 'rgba(200, 160, 255, 0.75)',
-  '--rail-active': 'rgba(167, 124, 255, 0.16)'
+  '--rail-active': 'rgba(176, 123, 255, 0.16)'
 }
 
 export function isHex(v: string): boolean {
