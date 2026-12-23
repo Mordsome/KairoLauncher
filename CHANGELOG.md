@@ -18,7 +18,13 @@ Launchers on 0.2.0 update to this by themselves.
 - **Patch notes follow the edition:** "What's new in Kairo Void 0.5.0" when Kairo Void is selected, with the points
   for both editions and Kairo Void's own.
 - **Names on the rail:** Home, Library, Addons and Settings show their names on hover and keyboard focus.
-- **Kairo Lite is hidden** for now. The 1.8.9 client comes back under its own name once it exists.
+- **Kairo Lite is gone**; it never came out. Old launcher settings still load.
+
+### Kairo and Minecraft versions
+
+- **Kairo jars are picked by edition and Minecraft version**, and the jar's own range is checked too.
+- **"Keep Kairo updated" never changes an install's Minecraft version.** If a new Kairo doesn't fit, the install keeps
+  the one it has.
 
 ### Matching Kairo 0.5.0
 

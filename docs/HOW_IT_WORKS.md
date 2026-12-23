@@ -69,13 +69,17 @@ fails, the launcher says so instead of starting.
 Kairo and Kairo Void are regular installs: make as many as you like with **New install** (in the
 Library or the picker), each with its own name, worlds and mods. A Kairo install holds Fabric
 Loader, Fabric API, Sodium and exactly one Kairo jar, from the newest release of
-[Mordsome/Kairo](https://github.com/Mordsome/Kairo/releases) that has both jars and a
-`SHA256SUMS.txt`. The Minecraft version, the loader version and the mods come from the jar's
-own `fabric.mod.json`, so they always fit together. Mods added from Modrinth never bring a second
+[Mordsome/Kairo](https://github.com/Mordsome/Kairo/releases) that has a jar for that edition and
+Minecraft version and a `SHA256SUMS.txt`. Jars for Minecraft 26.3 are called `kairo-<version>.jar`
+and `kairo-void-<version>.jar`; jars for a newer one have it in their name
+(`kairo-mc26.4-<version>.jar`). The loader version and the mods come from the jar's own
+`fabric.mod.json`, so they always fit together. The Minecraft versions Kairo is made for are one
+list, `src/shared/kairoMc.ts`. Mods added from Modrinth never bring a second
 Fabric API or Sodium.
 
 With **Keep Kairo updated** on, every Play moves Kairo, Fabric Loader, Fabric API and Sodium to
-the newest versions that match. With it off, the install stays exactly as recorded. Files a
+the newest versions that match. It never changes the install's Minecraft version: a Kairo whose
+own range doesn't fit is not used, and the install keeps the one it has. With it off, the install stays exactly as recorded. Files a
 player adds to `mods/` are left alone; a Kairo jar of the other edition is removed.
 
 ## New install
@@ -170,9 +174,9 @@ launcher's part.
 
 **Where:** an **Addons** button on the left rail, shown only while a Kairo or Kairo Void install is
 selected (other Minecraft never gets addons). It lists every addon with its icon, summary, version
-and the editions it's made for. Each one can be installed, updated and uninstalled, and is
-**used in** Kairo and Kairo Void, Kairo only, Kairo Void only, or Off. That choice is made once
-for the whole launcher, not per install; choices an addon isn't made for aren't offered. Addons are
+the editions it's made for and a preview picture. Each one can be installed, updated and
+uninstalled, and has a switch for Kairo and one for Kairo Void. Those are set once for the whole
+launcher, not per install; an edition an addon isn't made for gets no switch. Addons are
 listed under Themes, Effects, Fun, Tools and Other (the catalogue's `group`; empty groups have no
 heading, an unknown group is Other). Two addons where either names the other in `conflicts` are never
 on together for an edition they share: turning one on (or installing it) asks which one to keep, the
