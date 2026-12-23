@@ -7,6 +7,7 @@ import type { ManagedMod } from '../installs/record'
 import { dataPaths } from '../paths'
 import { hashFile } from '../signature'
 import { testFilePath } from '../testRelease'
+import { mcLine } from '../../shared/kairoMc'
 import { isAnyKairoJar, latestKairoRelease, type KairoEdition } from './github'
 import { readFabricModJson } from './modjson'
 import { modrinthCandidates } from './modrinth'
@@ -64,13 +65,18 @@ async function download(stage: Stage, dir: string, mod: Pick<ManagedMod, 'filena
   return readFabricModJson(join(dir, mod.filename))
 }
 
-/** The newest Minecraft release the mod accepts. */
-async function pickMinecraft(range: string | string[] | undefined, pinned: string | null): Promise<string> {
-  if (pinned && satisfies(pinned, range)) return pinned
-  const releases = (await getVersionManifest()).versions.filter((v) => v.type === 'release')
-  const match = releases.find((v) => satisfies(v.id, range))
-  if (!match) throw new KairoError('unknown-version', `Kairo needs Minecraft ${describeRange(range)}, which Mojang doesn't have yet.`)
-  return match.id
+/**
+ * The Minecraft version to play. An install that has been played keeps its own, always: only the player changes it.
+ * A new install gets the newest release of the line it was made for that Kairo accepts.
+ */
+export function pickMinecraft(range: string | string[] | undefined, played: string | null, line: string, releases: string[]): string {
+  if (played) {
+    if (satisfies(played, range)) return played
+    throw new KairoError('unknown-version', `This Kairo needs Minecraft ${describeRange(range)}, and this install has ${played}.`)
+  }
+  const match = releases.find((id) => mcLine(id) === line && satisfies(id, range))
+  if (!match) throw new KairoError('unknown-version', `Kairo needs Minecraft ${describeRange(range)}, which Mojang doesn't have for ${line}.`)
+  return match
 }
 
 /** Works out (and downloads, verified) the Kairo jar and the mods it needs. */
@@ -78,7 +84,10 @@ async function pickMinecraft(range: string | string[] | undefined, pinned: strin
 export interface KairoPrevious {
   keepUpdated: boolean
   kairo: ManagedMod | null
+  /** The Minecraft version it was last played with; null before the first Play. */
   mc: string | null
+  /** The Minecraft version the install was made for. */
+  madeFor: string
   mods: ManagedMod[]
 }
 
@@ -87,41 +96,53 @@ export const KAIRO_REQUIRES = new Set(Object.values(MODRINTH_PROJECT))
 
 export async function resolveKairoTarget(
   edition: KairoEdition,
-  record: KairoPrevious | null,
+  record: KairoPrevious,
   modsDir: string,
   stage: Stage,
   signal: AbortSignal
 ): Promise<KairoTarget> {
-  const keepUpdated = record?.keepUpdated ?? true
+  const keepUpdated = record.keepUpdated
 
   // 1. The Kairo jar: the latest verifiable release, or the recorded one.
   let kairo: ManagedMod
-  const pinnedKairo = record?.kairo ?? null
+  const pinnedKairo = record.kairo
   if (!keepUpdated && pinnedKairo) {
     kairo = pinnedKairo
   } else {
     try {
-      const release = await latestKairoRelease(signal)
-      const jar = release.jars[edition]
+      const release = await latestKairoRelease(edition, record.mc ?? record.madeFor, signal)
+      const jar = release.jar
       kairo = { project: 'kairo', name: EDITION_NAME[edition], version: release.version, filename: jar.filename, url: jar.url, hash: { algorithm: 'sha256', value: jar.sha256 } }
     } catch (error) {
       if (!pinnedKairo) throw error
       kairo = pinnedKairo // GitHub unreachable: keep playing what's installed
     }
   }
-  const meta = await download(stage, modsDir, kairo, signal)
+  const line = mcLine(record.mc ?? record.madeFor)
+  const releases = record.mc ? [] : (await getVersionManifest()).versions.filter((v) => v.type === 'release').map((v) => v.id)
+  let meta = await download(stage, modsDir, kairo, signal)
+  // The name said it fits; the jar has the last word. If it doesn't, the install stays on the Kairo it has.
+  if (pinnedKairo && kairo.filename !== pinnedKairo.filename && (meta.id !== 'kairo' || !satisfies(record.mc ?? '', meta.depends?.['minecraft']))) {
+    await rm(join(modsDir, kairo.filename), { force: true })
+    kairo = pinnedKairo
+    meta = await download(stage, modsDir, kairo, signal)
+  }
+  if (meta.id !== 'kairo') {
+    await rm(join(modsDir, kairo.filename), { force: true })
+    throw new KairoError('checksum', `${kairo.filename} isn't a Kairo jar, so it wasn't used.`)
+  }
   kairo = { ...kairo, version: meta.version, name: meta.name ?? kairo.name }
   const depends = meta.depends ?? {}
 
-  // 2. Minecraft version, from the jar's own requirements.
-  const mc = await pickMinecraft(depends['minecraft'], keepUpdated ? null : (record?.mc ?? null))
+  // 2. Minecraft: "Keep Kairo updated" never changes an install's version.
+  const mc = pickMinecraft(depends['minecraft'], record.mc, line, releases)
 
   // 3. Every other dependency, from Modrinth, checked against Kairo's range.
   const mods: ManagedMod[] = []
   for (const [id, range] of Object.entries(depends)) {
     if (BUILT_IN.has(id)) continue
     const project = MODRINTH_PROJECT[id] ?? id
-    const pinned = !keepUpdated && record?.mc === mc ? record.mods.find((m) => m.project === project) : undefined
+    const pinned = !keepUpdated && record.mc === mc ? record.mods.find((m) => m.project === project) : undefined
     const candidates: ManagedMod[] = pinned
       ? [pinned]
       : (await modrinthCandidates(project, mc, 'fabric', signal)).slice(0, 4).map((f) => ({

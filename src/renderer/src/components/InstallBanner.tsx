@@ -5,10 +5,10 @@ import { Logo } from './Logo'
 // projects' logos. Kairo and Void get the ring in their own colours; plain
 // Minecraft a little pixel landscape; loaders and modpacks their own colour and mark.
 
-export type BannerKind = 'kairo' | 'void' | 'vanilla' | 'modpack' | 'lite' | LoaderId
+export type BannerKind = 'kairo' | 'void' | 'vanilla' | 'modpack' | LoaderId
 
 export function bannerKind(install: { edition: EditionId; loader?: LoaderId; modpack?: string }): BannerKind {
-  if (install.edition === 'kairo' || install.edition === 'void' || install.edition === 'vanilla' || install.edition === 'lite') return install.edition
+  if (install.edition === 'kairo' || install.edition === 'void' || install.edition === 'vanilla') return install.edition
   if (install.modpack) return 'modpack'
   return install.loader ?? 'fabric'
 }

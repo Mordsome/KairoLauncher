@@ -74,7 +74,8 @@ export function cleanSettings(raw: unknown): LauncherSettings {
   const memory = r['memoryGB']
   const javaPath = r['javaPath']
   const sel = r['lastSelection'] as Record<string, unknown> | null | undefined
-  const editions = ['kairo', 'void', 'lite', 'vanilla', 'other']
+  // Launchers up to 0.2.0 could save 'lite' (a client that never came out): read without an error, and nothing is chosen.
+  const editions = ['kairo', 'void', 'vanilla', 'other']
   const lastSelection =
     sel &&
     typeof sel === 'object' &&

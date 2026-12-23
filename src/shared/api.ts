@@ -185,7 +185,7 @@ export interface LauncherSettings {
   /** How Home is laid out. */
   homeLayout: HomeLayout
   /** What was selected on Home, restored at the next start. */
-  lastSelection: { edition: 'kairo' | 'void' | 'lite' | 'vanilla' | 'other'; mc: string; installId: string | null } | null
+  lastSelection: { edition: 'kairo' | 'void' | 'vanilla' | 'other'; mc: string; installId: string | null } | null
 }
 
 /** The launcher's own updates, from GitHub releases. "off" in dev runs. */

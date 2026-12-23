@@ -227,7 +227,7 @@ export class GameSession {
     const modsDir = join(dir, 'mods')
     const folder = MinecraftFolder.from(dataPaths().game)
     const keepUpdated = part.keepUpdated
-    const previous = { keepUpdated, kairo: part.jar, mc: part.jar ? record.mc : null, mods: part.deps }
+    const previous = { keepUpdated, kairo: part.jar, mc: part.jar ? record.mc : null, madeFor: record.mc, mods: part.deps }
 
     // Kairo jar first: its fabric.mod.json says which Minecraft, loader and mods to use.
     const target = await resolveKairoTarget(part.edition, previous, modsDir, stages.mods, signal)

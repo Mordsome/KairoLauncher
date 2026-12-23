@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { AccountsState, AppInfo, BackgroundFiles, LauncherSettings, UpdateState, CustomInstallInfo, GameState, InstallLook, KairoStatus, PlayTarget, VersionList } from '../../../shared/api'
 import { KAIRO_LOOK, VOID_LOOK } from './look'
+import { KAIRO_MC_DEFAULT } from '../../../shared/kairoMc'
 import { EDITIONS, LOADERS, type EditionId, type Extra, type LoaderId } from '../data/catalog'
 
 export type Screen = 'signin' | 'home' | 'library' | 'addons' | 'settings'
@@ -204,7 +205,7 @@ export const useStore = create<State>()((set, get) => ({
   accounts: null,
   signInMode: 'first',
   installs: [],
-  selection: { edition: 'kairo', mc: '26.3', installId: null },
+  selection: { edition: 'kairo', mc: KAIRO_MC_DEFAULT, installId: null },
   game: IDLE_GAME,
   notice: null,
   voidWarning: false,
@@ -316,8 +317,6 @@ export const useStore = create<State>()((set, get) => ({
     }
     if (game.phase !== 'idle') return
 
-    // Lite isn't out yet; anything else must be a real install.
-    if (selection.edition === 'lite') return
     const chosen = get().installs.find((i) => i.id === selection.installId)
     if (!chosen) {
       set({ notice: 'Choose what to play first.\nMake an install with New install in the picker or the Library.' })
@@ -385,7 +384,7 @@ export const useStore = create<State>()((set, get) => ({
       const saved = await window.kairo.settings.get()
       const { lastSelection, ...settings } = saved
       set({ settings, settingsLoaded: true })
-      if (lastSelection && lastSelection.edition !== 'lite') {
+      if (lastSelection) {
         const { installs } = get()
         const exists = lastSelection.installId === null || installs.some((i) => i.id === lastSelection.installId)
         if (exists) set({ selection: lastSelection })

@@ -255,7 +255,7 @@ test('picker: your installs, and New install', async () => {
   await shot('06-picker-void')
   await kairo.hover()
   await expect(page.getByRole('button', { name: /^New install Kairo/ })).toBeVisible()
-  // Kairo Lite is hidden until the 1.8.9 client exists.
+  // Only the clients that are out are offered.
   await expect(page.locator('.pick-soon')).toHaveCount(0)
   // Arrow keys move between installs; Escape goes back.
   await kairo.focus()

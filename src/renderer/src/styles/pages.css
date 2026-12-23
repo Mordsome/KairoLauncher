@@ -106,11 +106,6 @@
   background-image: url(../assets/img/void-galaxy.jpg);
 }
 
-.thumb-lite {
-  background-image: url(../assets/img/lite-village.jpg);
-  filter: grayscale(0.6) brightness(0.7);
-}
-
 .thumb-later {
   background-image: url(../assets/img/void-aurora.jpg);
   filter: grayscale(0.6) brightness(0.7);
@@ -998,17 +993,6 @@
 .banner-stack i:nth-child(3) {
   margin-left: 12px;
   opacity: 0.55;
-}
-
-.banner-lite {
-  background-image: url(../assets/img/lite-village.jpg);
-  background-size: cover;
-  background-position: center;
-  filter: grayscale(0.6) brightness(0.7);
-}
-
-.banner-lite::before {
-  display: none;
 }
 
 /* ---------- New install ---------- */

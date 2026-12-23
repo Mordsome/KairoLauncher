@@ -14,7 +14,6 @@ body{margin:0;background:#0a1322}
 a{color:inherit}a:hover{color:#ffffff}
 .thumb-k{background-image:url(img/kairo-menu.jpg)}
 .thumb-v{background-image:url(img/void-galaxy.jpg)}
-.thumb-l{background-image:url(img/lite-village.jpg);filter:grayscale(.6) brightness(.7)}
 .thumb-m{background-image:url(img/void-aurora.jpg);filter:grayscale(.6) brightness(.7)}
 .row{transition:background-color .2s,border-color .2s}
 .row:hover{background:rgba(255,255,255,.07)}
@@ -84,7 +83,6 @@ class Component extends DCLogic {
     const data = [
       { id: 'kairo', name: 'Kairo', mc: '26.3', sub: 'Kairo 0.2.0 · Fabric · 38 hours played', thumb: 'thumb-k', ok: true, state: 'Up to date', last: 'today', mods: [{ n: 'Kairo', v: '0.2.0' }, { n: 'Fabric Loader', v: '0.17' }, { n: 'Fabric API', v: '0.165.0' }, { n: 'Sodium', v: '0.9.2' }] },
       { id: 'void', name: 'Kairo Void', mc: '26.3', sub: 'Kairo Void 0.2.0 · Fabric · 12 hours played', thumb: 'thumb-v', ok: true, state: 'Up to date', last: 'yesterday', mods: [{ n: 'Kairo Void', v: '0.2.0' }, { n: 'Fabric Loader', v: '0.17' }, { n: 'Fabric API', v: '0.165.0' }, { n: 'Sodium', v: '0.9.2' }] },
-      { id: 'lite', name: 'Kairo Lite', mc: '1.8.9', sub: 'The Kairo look for classic PvP', thumb: 'thumb-l', ok: false, state: 'Coming soon' },
       { id: 'mid', name: 'Kairo', mc: '1.21.x', sub: 'For servers still on 1.21', thumb: 'thumb-m', ok: false, state: 'Later' }
     ];
     const rows = data.map((r) => {

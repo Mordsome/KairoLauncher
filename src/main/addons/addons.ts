@@ -166,13 +166,13 @@ function choiceOf(i: Installed | undefined): AddonChoice {
 
 /** What each edition's installs will run, for the notes on the Addons page. */
 async function kairoTargets(): Promise<Record<Edition, { kairo: string; mc: string }[]>> {
-  const latest = await latestKairoRelease().then(
-    (r) => r.version,
-    () => null
-  )
   const out: Record<Edition, { kairo: string; mc: string }[]> = { kairo: [], void: [] }
   for (const r of await listCustom().catch(() => [])) {
     if (!r.kairo) continue
+    const latest = await latestKairoRelease(r.kairo.edition, r.mc).then(
+      (k) => k.version,
+      () => null
+    )
     // Installs that update (or were never played) get the newest Kairo on their next Play.
     const version = r.kairo.keepUpdated || !r.kairo.jar ? (latest ?? r.kairo.jar?.version) : r.kairo.jar.version
     if (version) out[r.kairo.edition].push({ kairo: version, mc: r.mc })

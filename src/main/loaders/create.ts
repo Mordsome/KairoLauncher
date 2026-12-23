@@ -57,9 +57,9 @@ async function attachForge(win: BrowserWindow | null, record: CustomRecord, want
 export async function createCustom(request: CreateCustomRequest, win: BrowserWindow | null): Promise<CreateResult> {
   try {
     const wantedName = request.name?.trim().slice(0, 48) || null
-    // Kairo and Kairo Void: Kairo picks its Minecraft version and mods on the first Play.
+    // Kairo and Kairo Void: Kairo and its mods are chosen on the first Play, for this Minecraft version.
     if (request.loader === 'kairo' || request.loader === 'void') {
-      return { ok: true, install: toInfo(await createKairoInstall(request.loader, wantedName ?? undefined)) }
+      return { ok: true, install: toInfo(await createKairoInstall(request.loader, wantedName ?? undefined, request.mc)) }
     }
     // Plain Minecraft: any release Mojang lists.
     if (request.loader === 'vanilla') {

@@ -1,3 +1,4 @@
+import { KAIRO_MC_DEFAULT, KAIRO_MINECRAFT } from '../../shared/kairoMc'
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises'
@@ -259,15 +260,13 @@ export async function adoptVanillaFolders(): Promise<void> {
 }
 
 
-/** The Minecraft version Kairo is made for, until a Play reads it from the Kairo jar. */
-export const KAIRO_MC = '26.3'
 const KAIRO_NAME: Record<KairoEdition, string> = { kairo: 'Kairo', void: 'Kairo Void' }
 
-/** A new Kairo or Kairo Void install. Kairo, its Minecraft version and its mods are chosen on the first Play. */
-export async function createKairoInstall(edition: KairoEdition, name?: string): Promise<CustomRecord> {
+/** A new Kairo or Kairo Void install. Kairo and its mods are chosen on the first Play, for this Minecraft version. */
+export async function createKairoInstall(edition: KairoEdition, name?: string, mc = KAIRO_MC_DEFAULT): Promise<CustomRecord> {
   const record = newRecord({
     name: freeName(name?.trim() || KAIRO_NAME[edition]),
-    mc: KAIRO_MC,
+    mc: KAIRO_MINECRAFT.includes(mc) ? mc : KAIRO_MC_DEFAULT,
     loader: 'fabric',
     kairo: { edition, keepUpdated: true, jar: null, deps: [] }
   })
@@ -288,7 +287,7 @@ export async function adoptKairoInstalls(): Promise<void> {
     const old = existsSync(dir) ? await readRecord(dir) : null
     if (old) {
       await writeCustom({
-        ...newRecord({ name: KAIRO_NAME[edition], folder, mc: old.mc ?? KAIRO_MC, loader: 'fabric' }),
+        ...newRecord({ name: KAIRO_NAME[edition], folder, mc: old.mc ?? KAIRO_MC_DEFAULT, loader: 'fabric' }),
         loaderVersion: old.loader,
         lastPlayed: old.lastPlayed,
         playMinutes: old.playMinutes,

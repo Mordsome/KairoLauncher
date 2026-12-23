@@ -2,10 +2,12 @@
 // Kairo releases from GitHub, Minecraft versions from Mojang's manifest,
 // loader versions from each loader's official meta, extras from Modrinth.
 
-export type EditionId = 'kairo' | 'void' | 'lite' | 'vanilla' | 'other'
+import { KAIRO_MINECRAFT } from '../../../shared/kairoMc'
+
+export type EditionId = 'kairo' | 'void' | 'vanilla' | 'other'
 export type LoaderId = 'fabric' | 'neoforge' | 'forge' | 'optifine'
 
-export const EDITION_ORDER: EditionId[] = ['kairo', 'void', 'lite', 'vanilla', 'other']
+export const EDITION_ORDER: EditionId[] = ['kairo', 'void', 'vanilla', 'other']
 
 export interface VersionOption {
   mc: string
@@ -24,7 +26,8 @@ export interface Edition {
   versions: VersionOption[]
 }
 
-export const KAIRO_VERSION = '0.2.0'
+/** Kairo and Kairo Void: one entry per Minecraft version they are made for. */
+const KAIRO_VERSIONS: VersionOption[] = KAIRO_MINECRAFT.map((mc) => ({ mc, sub: `For Minecraft ${mc}` }))
 
 export const EDITIONS: Record<EditionId, Edition> = {
   kairo: {
@@ -32,27 +35,14 @@ export const EDITIONS: Record<EditionId, Edition> = {
     name: 'Kairo',
     title: 'Kairo',
     blurb: 'Frosted glass menus, a HUD you drag into place, PvP mode, cosmetics and emotes.',
-    versions: [
-      { mc: '26.3', sub: `Kairo ${KAIRO_VERSION} · latest` }
-    ]
+    versions: KAIRO_VERSIONS
   },
   void: {
     id: 'void',
     name: 'Void',
     title: 'Kairo Void',
     blurb: 'Kairo turned all the way up: energy blades, nine atmospheres and a cosmic night sky.',
-    versions: [{ mc: '26.3', sub: `Kairo Void ${KAIRO_VERSION} · latest` }]
-  },
-  // Hidden for now (not in the picker or the Library): the 1.8.9 client comes back under its own name once it exists.
-  lite: {
-    id: 'lite',
-    name: 'Lite',
-    title: 'Kairo Lite',
-    blurb: 'Kairo for the older versions people still love: light, fast, and made for PvP.',
-    versions: [
-      { mc: '1.8.9', sub: 'Classic PvP', unavailable: 'Coming soon' },
-      { mc: '1.12.2', sub: 'World of Color', unavailable: 'Planned' }
-    ]
+    versions: KAIRO_VERSIONS
   },
   vanilla: {
     id: 'vanilla',

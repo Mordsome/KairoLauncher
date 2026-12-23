@@ -15,7 +15,6 @@ a{color:inherit}a:hover{color:#ffffff}
 .bg{position:absolute;inset:-24px;background-size:cover;background-position:center;transition:opacity .7s ease,transform 1.4s cubic-bezier(.2,.9,.25,1)}
 .b-kairo{background-image:url(img/kairo-menu.jpg);filter:blur(6px) saturate(1.15)}
 .b-void{background-image:url(img/void-aurora.jpg)}
-.b-lite{background-image:url(img/lite-village.jpg);filter:grayscale(.7) brightness(.7)}
 .b-vanilla{background-image:url(img/vanilla-village.jpg)}
 .b-other{background-image:url(img/void-galaxy.jpg);filter:grayscale(.85) brightness(.6)}
 .screen{position:absolute;inset:0;transition:opacity .45s ease,transform .55s cubic-bezier(.2,.9,.25,1)}
@@ -150,13 +149,13 @@ a{color:inherit}a:hover{color:#ffffff}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"startScreen":{"editor":"enum","options":["home","pick"],"default":"home","section":"Preview"},"startEd":{"editor":"enum","options":["kairo","void","lite","vanilla","other"],"default":"kairo","section":"Preview"},"$preview":{"width":1280,"height":760}}'>
+<script type="text/x-dc" data-dc-script data-props='{"startScreen":{"editor":"enum","options":["home","pick"],"default":"home","section":"Preview"},"startEd":{"editor":"enum","options":["kairo","void","vanilla","other"],"default":"kairo","section":"Preview"},"$preview":{"width":1280,"height":760}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     const start = props.startScreen === 'pick' ? 'pick' : 'home';
-    const ed = ['kairo', 'void', 'lite', 'vanilla', 'other'].indexOf(props.startEd) >= 0 ? props.startEd : 'kairo';
-    const firstVer = { kairo: '26.3', void: '26.3', lite: '1.8.9', vanilla: '26.3', other: '1.20.1' }[ed];
+    const ed = ['kairo', 'void', 'vanilla', 'other'].indexOf(props.startEd) >= 0 ? props.startEd : 'kairo';
+    const firstVer = { kairo: '26.3', void: '26.3', vanilla: '26.3', other: '1.20.1' }[ed];
     this.state = { screen: start, sel: { ed: ed, ver: firstVer, label: ed === 'other' ? 'Fabric' : null, extras: ['Sodium', 'Iris'] }, focus: ed, phase: 'idle', p: 0,
       ob: { loader: 'fabric', mc: '1.20.1', extras: { sodium: true, iris: true, lithium: false } } };
     this.timer = null;
@@ -179,8 +178,6 @@ class Component extends DCLogic {
         vers: [['26.3', 'Kairo 0.2.0 · latest', 'Installed', true], ['1.21.x', 'For servers still on 1.21', 'Later', false]] },
       void: { name: 'Void', title: 'Kairo Void', bg: 'b-void', blurb: 'Kairo turned all the way up: energy blades, nine atmospheres and a cosmic night sky.',
         vers: [['26.3', 'Kairo Void 0.2.0 · latest', 'Installed', true]] },
-      lite: { name: 'Lite', title: 'Kairo Lite', bg: 'b-lite', blurb: 'Kairo for the older versions people still love: light, fast, and made for PvP.',
-        vers: [['1.8.9', 'Classic PvP', 'Coming soon', false], ['1.12.2', 'World of Color', 'Planned', false]] },
       vanilla: { name: 'Vanilla', title: 'Minecraft', bg: 'b-vanilla', blurb: 'Plain Minecraft, no mods. Downloaded from Mojang the first time you play it.',
         vers: [['26.3', 'Latest release', 'Ready', true], ['1.20.1', 'Trails & Tales', 'Download', true], ['1.16.5', 'Nether Update', 'Download', true], ['1.12.2', 'World of Color', 'Download', true], ['1.8.9', 'Bountiful Update', 'Download', true]] },
       other: { name: 'Other', title: 'Other', bg: 'b-other', blurb: 'Build your own install: pick a loader and a version, and add the performance mods you want.', other: true }
@@ -194,7 +191,7 @@ class Component extends DCLogic {
       forge: { name: 'Forge', mcs: ['1.20.1', '1.16.5', '1.12.2', '1.8.9'], all: ALL.slice(1), extras: [] },
       optifine: { name: 'OptiFine', mcs: ['1.20.1', '1.16.5', '1.12.2', '1.8.9'], all: ALL.slice(1), extras: [] }
     };
-    const order = ['kairo', 'void', 'lite', 'vanilla', 'other'];
+    const order = ['kairo', 'void', 'vanilla', 'other'];
     const pick = this.state.screen === 'pick';
     const s = this.state.sel;
     const lookEd = pick ? this.state.focus : s.ed;
