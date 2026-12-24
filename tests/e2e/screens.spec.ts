@@ -320,15 +320,18 @@ test('Kairo: any number of installs, and the real release', async () => {
   const notes = page.getByRole('complementary', { name: `What's new in Kairo ${latest}` })
   await expect(notes).toBeVisible()
   expect(await notes.locator('li, .notes-empty').count()).toBeGreaterThan(0)
-  await app.evaluate(({ shell }) => {
-    const g = globalThis as unknown as { opened: string[] }
-    g.opened = []
-    ;(shell as { openExternal: (url: string) => Promise<void> }).openExternal = async (url: string) => void g.opened.push(url)
-  })
-  await notes.getByRole('button', { name: 'Read the full notes' }).click()
-  await expect
-    .poll(() => app.evaluate(() => (globalThis as unknown as { opened: string[] }).opened))
-    .toEqual([expect.stringMatching(/^https:\/\/github\.com\/Mordsome\/Kairo\/releases\//)])
+  // A release that isn't out yet can be tested from a folder (KAIRO_TEST_KAIRO_DIR); it has no page to open.
+  if (!process.env['KAIRO_TEST_KAIRO_DIR']) {
+    await app.evaluate(({ shell }) => {
+      const g = globalThis as unknown as { opened: string[] }
+      g.opened = []
+      ;(shell as { openExternal: (url: string) => Promise<void> }).openExternal = async (url: string) => void g.opened.push(url)
+    })
+    await notes.getByRole('button', { name: 'Read the full notes' }).click()
+    await expect
+      .poll(() => app.evaluate(() => (globalThis as unknown as { opened: string[] }).opened))
+      .toEqual([expect.stringMatching(/^https:\/\/github\.com\/Mordsome\/Kairo\/releases\//)])
+  }
   await shot('04b-home-patch-notes')
 
   // The rail's buttons show their names on hover.
@@ -350,10 +353,44 @@ test('Kairo: any number of installs, and the real release', async () => {
   await expect(notes).toBeVisible()
 })
 
+test('Kairo: a 26.3 install can get a 26.4 copy, and stays as it is', async () => {
+  const before = (await page.evaluate(() => window.kairo.installs.list())).length
+  await newInstall(/^Kairo Glass/, '26.3', 'My server')
+  const id = await page.evaluate(() => window.kairo.installs.list().then((l) => l.find((i) => i.name === 'My server')!.id))
+  // An install that is already on the newest isn't offered one.
+  await page.getByRole('button', { name: /^Kairo 26\.4/ }).click()
+  await page.getByRole('button', { name: 'More for Kairo', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: /^Make a/ })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: /^My server 26\.3/ }).click()
+  await page.getByRole('button', { name: 'More for My server' }).click()
+  await shot('16j-library-copy-menu')
+  await page.getByRole('menuitem', { name: 'Make a 26.4 copy' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Make a 26.4 copy' })
+  await expect(dialog.getByRole('switch', { name: 'Copy my worlds too' })).toHaveAttribute('aria-checked', 'false')
+  await shot('16k-library-copy')
+  await dialog.getByRole('button', { name: 'Make the copy' }).click()
+  await expect(dialog).toHaveCount(0)
+  const list = await page.evaluate(() => window.kairo.installs.list())
+  expect(list).toHaveLength(before + 2)
+  expect(list.find((i) => i.id === id)!.mc).toBe('26.3')
+  const copy = list.find((i) => i.id !== id && i.name.startsWith('My server'))!
+  expect(copy.mc).toMatch(/^26\.4/)
+  await shot('16l-library-copied')
+  for (const name of [copy.name, 'My server']) {
+    await page.getByRole('button', { name: new RegExp(`^${name} 26`) }).click()
+    await page.getByRole('button', { name: `More for ${name}`, exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Delete' }).click()
+    await page.getByRole('button', { name: /^Move to/ }).click()
+    await expect(page.getByRole('button', { name: new RegExp(`^${name} 26`) })).toHaveCount(0)
+  }
+  expect(await page.evaluate(() => window.kairo.installs.list().then((l) => l.length))).toBe(before)
+})
+
 test('library', async () => {
   await page.getByRole('button', { name: 'Library' }).click()
   await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible()
-  await page.getByRole('button', { name: /^Kairo 26\.3/ }).click()
+  await page.getByRole('button', { name: /^Kairo 26\.4/ }).click()
   await shot('16-library')
 })
 
@@ -1025,7 +1062,7 @@ test('Void theme follows the selected install', async () => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'void')
   await shot('23-home-void')
   await page.getByRole('button', { name: 'Library' }).click()
-  await page.getByRole('button', { name: /^Kairo Void 26\.3/ }).click()
+  await page.getByRole('button', { name: /^Kairo Void 26\.4/ }).click()
   await shot('24-library-void')
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByRole('tab', { name: 'Launcher' }).click()

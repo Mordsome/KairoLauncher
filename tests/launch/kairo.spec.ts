@@ -126,12 +126,13 @@ test('plays Kairo', async () => {
   await pick('kairo')
   await playAndCheck('kairo', 'running-kairo.png')
   const files = mods('kairo')
-  expect(files.filter((f) => /^kairo-\d/.test(f))).toHaveLength(1)
+  expect(files.filter((f) => /^kairo-(mc26\.4-)?\d/.test(f))).toHaveLength(1)
   expect(files.some((f) => f.startsWith('kairo-void-'))).toBe(false)
   expect(files.some((f) => f.startsWith('fabric-api-'))).toBe(true)
   expect(files.some((f) => f.startsWith('sodium-'))).toBe(true)
   const r = record('kairo')
-  expect(r.mc).toBe('26.3')
+  // A new player's install is on the newest; one from before stays where it was.
+  expect(r.mc).toMatch(/^26\.[34]/)
   console.log(`Kairo ${r.kairo.jar.version} on ${r.mc}, Fabric Loader ${r.loaderVersion}, ${r.kairo.deps.map((m) => `${m.project} ${m.version}`).join(', ')}`)
 })
 
@@ -141,7 +142,7 @@ test('plays Kairo Void, in the Void theme', async () => {
   await playAndCheck('void', 'running-void.png')
   const files = mods('void')
   expect(files.filter((f) => f.startsWith('kairo-void-'))).toHaveLength(1)
-  expect(files.some((f) => /^kairo-\d/.test(f))).toBe(false)
+  expect(files.some((f) => /^kairo-(mc26\.4-)?\d/.test(f))).toBe(false)
 })
 
 test('never both Kairo jars in one install; player files stay', async () => {
@@ -159,7 +160,7 @@ test('never both Kairo jars in one install; player files stay', async () => {
 
 test('"Keep Kairo updated" off pins versions; on updates them', async () => {
   // Pretend this install has an older Fabric API.
-  const query = `loaders=${encodeURIComponent('["fabric"]')}&game_versions=${encodeURIComponent('["26.3"]')}`
+  const query = `loaders=${encodeURIComponent('["fabric"]')}&game_versions=${encodeURIComponent(JSON.stringify([record('kairo').mc]))}`
   const versions = (await (await fetch(`https://api.modrinth.com/v2/project/fabric-api/version?${query}`, { headers: UA })).json()) as {
     version_number: string
     version_type: string
@@ -183,7 +184,7 @@ test('"Keep Kairo updated" off pins versions; on updates them', async () => {
 
   // Off: the launcher keeps (and downloads, verified) exactly the recorded version.
   await page.getByRole('button', { name: 'Library' }).click()
-  await page.getByRole('button', { name: /^Kairo 26\.3/ }).click()
+  await page.getByRole('button', { name: /^Kairo 26\.[34]/ }).click()
   const kairoId = await page.evaluate(() => window.kairo.installs.list().then((l) => l.find((i) => i.kairo?.edition === 'kairo' && i.name === 'Kairo')!.id))
   await page.evaluate((id) => window.kairo.kairo.setKeepUpdated(id, false), kairoId)
   await pick('kairo')
@@ -193,7 +194,7 @@ test('"Keep Kairo updated" off pins versions; on updates them', async () => {
 
   // On: the next Play moves Fabric API to the newest release again and removes the old file.
   await page.getByRole('button', { name: 'Library' }).click()
-  await page.getByRole('button', { name: /^Kairo 26\.3/ }).click()
+  await page.getByRole('button', { name: /^Kairo 26\.[34]/ }).click()
   const box = page.getByRole('checkbox', { name: /Keep Kairo updated/ })
   await expect(box).not.toBeChecked()
   await box.check()
@@ -207,7 +208,7 @@ test('"Keep Kairo updated" off pins versions; on updates them', async () => {
 
 test('Library shows the real install, and no console errors', async () => {
   await page.getByRole('button', { name: 'Library' }).click()
-  await page.getByRole('button', { name: /^Kairo 26\.3/ }).click()
+  await page.getByRole('button', { name: /^Kairo 26\.[34]/ }).click()
   await expect(page.getByText('Installed for you')).toBeVisible()
   await expect(page.locator('.mod-row', { hasText: 'Fabric Loader' })).toBeVisible()
   await expect(page.locator('.mod-row', { hasText: 'Sodium' })).toBeVisible()
@@ -294,7 +295,7 @@ test('shares a .minecraft folder, never touching its mods', async () => {
   // .minecraft/mods and the worlds are exactly as they were; Kairo's mods stayed in its own folder.
   expect(snapshot(join(FAKE_MC, 'mods'))).toEqual(modsBefore)
   expect(snapshot(join(FAKE_MC, 'saves'))).toEqual(savesBefore)
-  expect(mods('kairo').some((m) => /^kairo-\d/.test(m))).toBe(true)
+  expect(mods('kairo').some((m) => /^kairo-(mc26\.4-)?\d/.test(m))).toBe(true)
 
   // A copy of the settings was kept in the launcher's own folder before the first shared Play.
   if (!hadBackup) {

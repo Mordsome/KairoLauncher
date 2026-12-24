@@ -33,7 +33,8 @@
 
 Pick Kairo or Kairo Void and press Play. The launcher installs Fabric, Fabric API, Sodium and
 the right Kairo jar from the [official releases](https://github.com/Mordsome/Kairo/releases),
-checks every file, and keeps them all updated together. Pick Kairo Void and the whole launcher
+checks every file, and keeps them all updated together. A new install is for Minecraft 26.4 or 26.3,
+whichever your server uses, and "Make a 26.4 copy" takes your settings along when you move. Pick Kairo Void and the whole launcher
 turns violet.
 
 | Choose what to play | Kairo Void selected |

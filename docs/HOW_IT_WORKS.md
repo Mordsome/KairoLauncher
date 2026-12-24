@@ -34,7 +34,7 @@ Needs Node.js 22.12 or newer.
 | `npm run build` | Typechecks, then builds into `out/` |
 | `npm start` | Runs the production build |
 | `npm run test:e2e` | Builds, then clicks through every screen of the real app; screenshots land in `test-results/screens/` |
-| `npm run test:launch` | Downloads and really launches Minecraft 26.3, 1.20.1, 1.12.2 and 1.8.9 (several GB the first time) |
+| `npm run test:launch` | Downloads and really launches Minecraft 26.4, 26.3, 1.20.1, 1.12.2 and 1.8.9 (several GB the first time) |
 | `npm run dist:win` | Builds the Windows installer into `release/` |
 | `npm run dist:linux` | Builds the Linux AppImage into `release/` (on Linux) |
 | `npm run test:packaged` | Starts the packaged app from `release/` and checks it |
