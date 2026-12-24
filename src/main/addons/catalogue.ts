@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { PLAIN_LINE } from '../../shared/kairoMc'
 import { KairoError } from '../errors'
 import { parseSha256Sums } from '../kairo/github'
 import { fetchOk, httpFetch } from '../net/http'
@@ -51,9 +52,33 @@ const ICON = /^[a-z0-9][a-z0-9-]{0,39}\.png$/
 const PREVIEW = /^[a-z0-9][a-z0-9-]{0,59}\.(png|jpg)$/
 const TAG = /^addons-\d{1,6}$/
 
-/** The only shape an addon jar's name may have. */
-export function addonFile(id: string, version: string): string {
-  return `kairo-addon-${id}-${version}.jar`
+/** A Minecraft line with a jar of its own ("26.4"). */
+const LINE = /^\d{1,3}\.\d{1,3}$/
+
+/** The only shapes an addon jar's name may have: the plain one, or the one for a newer Minecraft line. */
+export function addonFile(id: string, version: string, line?: string): string {
+  return `kairo-addon-${id}${line ? `-mc${line}` : ''}-${version}.jar`
+}
+
+/** The same addon and version, built for a newer Minecraft line (SPEC.md section 4, "builds"). */
+export interface AddonBuild {
+  file: string
+  sha256: string
+  minecraft: string
+}
+
+/** The builds that check out; one that doesn't is left out, and the addon stays usable without it. */
+export function addonBuilds(v: unknown, id: string, version: string): Record<string, AddonBuild> {
+  const out: Record<string, AddonBuild> = {}
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out
+  for (const [line, x] of Object.entries(v).slice(0, 20)) {
+    const b = (x ?? {}) as Record<string, unknown>
+    const hash = typeof b['sha256'] === 'string' ? b['sha256'].toLowerCase() : ''
+    if (!LINE.test(line) || line === PLAIN_LINE || !HEX64.test(hash) || typeof b['minecraft'] !== 'string' || !RANGE.test(b['minecraft'])) continue
+    if (b['file'] !== addonFile(id, version, line)) continue
+    out[line] = { file: b['file'] as string, sha256: hash, minecraft: b['minecraft'] }
+  }
+  return out
 }
 
 export interface CatalogueAddon {
@@ -72,6 +97,8 @@ export interface CatalogueAddon {
   api: number
   kairo: string
   minecraft: string
+  /** Jars of their own for newer Minecraft lines, by line. */
+  builds: Record<string, AddonBuild>
   tags: string[]
   group: AddonGroup
   conflicts: string[]
@@ -133,6 +160,9 @@ function parseAddon(item: unknown, sums: Map<string, string>): CatalogueAddon | 
   const file = addonFile(id, version)
   if (a['file'] !== file || sums.get(file) !== sha256) return null
 
+  const builds = addonBuilds(a['builds'], id, version)
+  for (const [line, b] of Object.entries(builds)) if (sums.get(b.file) !== b.sha256) delete builds[line]
+
   let icon: CatalogueAddon['icon'] = null
   const iconName = a['icon']
   if (typeof iconName === 'string' && ICON.test(iconName) && sums.has(iconName)) icon = { file: iconName, sha256: sums.get(iconName)! }
@@ -146,7 +176,7 @@ function parseAddon(item: unknown, sums: Map<string, string>): CatalogueAddon | 
     ? a['tags'].filter((t): t is string => typeof t === 'string' && /^[a-z0-9-]{1,30}$/.test(t)).slice(0, 10)
     : []
   return {
-    id, name, summary, description, version, file, sha256, size, icon, preview, editions: editions as Edition[], api, kairo, minecraft, tags,
+    id, name, summary, description, version, file, sha256, size, icon, preview, editions: editions as Edition[], api, kairo, minecraft, builds, tags,
     group: addonGroup(a['group']),
     conflicts: addonConflicts(a['conflicts'], id)
   }
@@ -193,6 +223,7 @@ function fromRaw(raw: Raw): Catalogue | null {
   // An addon whose jar isn't in the release is left out; a missing icon or preview is just none.
   const listed = addons
     .filter((a) => ok(raw.urls[a.file]))
+    .map((a) => ({ ...a, builds: Object.fromEntries(Object.entries(a.builds).filter(([, b]) => ok(raw.urls[b.file]))) }))
     .map((a) => (a.icon && !ok(raw.urls[a.icon.file]) ? { ...a, icon: null } : a))
     .map((a) => (a.preview && !ok(raw.urls[a.preview.file]) ? { ...a, preview: null } : a))
   return { tag: raw.tag, addons: listed, urls: raw.urls }

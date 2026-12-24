@@ -34,6 +34,8 @@ export interface Install {
   kairoVersion?: string | null
   /** The player's own look; null for the default. */
   look: InstallLook | null
+  /** Never plays in a shared .minecraft. */
+  ownFolder: boolean
 }
 
 export interface Selection {
@@ -154,6 +156,7 @@ function fromCustom(c: CustomInstallInfo): Install {
     keepUpdated: c.kairo?.keepUpdated ?? false,
     installed: c.installed,
     look: c.look,
+    ownFolder: c.ownFolder,
     ...(c.modpack ? { modpack: c.modpack.name } : {})
   }
 }

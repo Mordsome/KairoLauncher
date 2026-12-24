@@ -162,7 +162,7 @@ export async function setKairoKeepUpdated(id: string, on: boolean): Promise<Libr
 export async function sharedGameDir(ref: InstallRef): Promise<string | null> {
   if (!(await loadSettings()).sharedMinecraft) return null
   const record = await getCustom(ref)
-  return record && canShare(record.loader, record.modpack !== null) ? minecraftDir() : null
+  return record && !record.ownFolder && canShare(record.loader, record.modpack !== null) ? minecraftDir() : null
 }
 
 export async function openInstallFolder(ref: InstallRef): Promise<void> {

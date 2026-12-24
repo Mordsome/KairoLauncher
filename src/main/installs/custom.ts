@@ -1,4 +1,4 @@
-import { KAIRO_MC_DEFAULT, KAIRO_MINECRAFT } from '../../shared/kairoMc'
+import { KAIRO_MC_DEFAULT, KAIRO_MINECRAFT, PLAIN_LINE } from '../../shared/kairoMc'
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises'
@@ -49,6 +49,8 @@ export interface CustomRecord {
   kairo?: KairoPart | null
   /** The player's own look for this install (accent colour, rounding). */
   look?: InstallLook | null
+  /** Always plays in its own folder, even while the others share .minecraft (a copy for a newer Minecraft). */
+  ownFolder?: boolean
   lastPlayed: number | null
   playMinutes: number
 }
@@ -108,7 +110,8 @@ export function isCustom(x: unknown): x is CustomRecord {
     Array.isArray(r.wanted) &&
     validInstaller(r.installer ?? null) &&
     validKairo(r.kairo) &&
-    (r.look === undefined || r.look === null || isLook(r.look))
+    (r.look === undefined || r.look === null || isLook(r.look)) &&
+    (r.ownFolder === undefined || typeof r.ownFolder === 'boolean')
   )
 }
 
@@ -228,7 +231,8 @@ export function toInfo(r: CustomRecord): CustomInstallInfo {
     playMinutes: r.playMinutes,
     modpack: r.modpack,
     kairo: r.kairo ? { edition: r.kairo.edition, keepUpdated: r.kairo.keepUpdated, version: r.kairo.jar ? shortVersion(r.kairo.jar.version) : null } : null,
-    look: r.look ? { accent: r.look.accent.toLowerCase(), rounding: r.look.rounding } : null
+    look: r.look ? { accent: r.look.accent.toLowerCase(), rounding: r.look.rounding } : null,
+    ownFolder: r.ownFolder === true
   }
 }
 
@@ -287,7 +291,7 @@ export async function adoptKairoInstalls(): Promise<void> {
     const old = existsSync(dir) ? await readRecord(dir) : null
     if (old) {
       await writeCustom({
-        ...newRecord({ name: KAIRO_NAME[edition], folder, mc: old.mc ?? KAIRO_MC_DEFAULT, loader: 'fabric' }),
+        ...newRecord({ name: KAIRO_NAME[edition], folder, mc: old.mc ?? PLAIN_LINE, loader: 'fabric' }),
         loaderVersion: old.loader,
         lastPlayed: old.lastPlayed,
         playMinutes: old.playMinutes,

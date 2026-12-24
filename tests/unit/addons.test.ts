@@ -245,6 +245,43 @@ describe('installing, choosing, launching', () => {
     expect((await addonsState()).addons[0]).toMatchObject({ installed: '1.1.0', update: null, choice: 'void' })
   })
 
+  it('gives each Minecraft version its own jar when an addon has one', async () => {
+    const PLAIN = 'kairo-addon-plastic-menus-1.0.0.jar'
+    const NEW = 'kairo-addon-plastic-menus-mc26.4-1.0.0.jar'
+    const at = (name: string) => [join(data, 'addons', name)]
+    publish(addonRelease([{ id: 'plastic-menus' }]))
+    await installAddon('plastic-menus')
+    expect((await addonsForLaunch('kairo', '0.6.0', '26.4.1', mods, true)).notes[0]).toMatch(/needs Minecraft 26.3/)
+
+    // The same version gets a 26.4 jar later: offered as an update, and fetched on Play with "Keep Kairo updated".
+    publish(addonRelease([{ id: 'plastic-menus', builds: ['26.4'] }]))
+    expect((await addonsState(true)).addons[0]).toMatchObject({ update: '1.0.0' })
+    expect(await addonsForLaunch('kairo', '0.6.0', '26.4.1', mods, true)).toEqual({ jars: at(NEW), notes: [] })
+    expect(await addonsForLaunch('kairo', '0.6.0', '26.3', mods, true)).toEqual({ jars: at(PLAIN), notes: [] })
+    expect((await addonsForLaunch('kairo', '0.7.0', '26.5', mods, true)).jars).toEqual([])
+    expect((await addonsState()).addons[0]).toMatchObject({ update: null })
+    expect(readdirSync(join(data, 'addons')).sort()).toEqual([PLAIN, NEW].sort())
+
+    // An update and an uninstall leave none of the old jars behind.
+    publish(addonRelease([{ id: 'plastic-menus', version: '1.1.0' }]))
+    await installAddon('plastic-menus')
+    expect(readdirSync(join(data, 'addons'))).toEqual(['kairo-addon-plastic-menus-1.1.0.jar'])
+    publish(addonRelease([{ id: 'plastic-menus', version: '1.2.0', builds: ['26.4'] }]))
+    await installAddon('plastic-menus')
+    await uninstallAddon('plastic-menus')
+    expect(readdirSync(join(data, 'addons'))).toEqual([])
+  })
+
+  it('leaves out a 26.4 jar that does not check out, and keeps the addon', async () => {
+    const files = addonRelease([{ id: 'plastic-menus', builds: ['26.4'] }])
+    for (const wrong of [{ file: '../evil.jar' }, { sha256: 'a'.repeat(64) }, { minecraft: '$(x)' }]) {
+      const json = JSON.parse(files['addons.json']!.toString())
+      Object.assign(json.addons[0].builds['26.4'], wrong)
+      publish(withSums({ ...files, 'addons.json': Buffer.from(JSON.stringify(json)) }))
+      expect((await catalogue()).catalogue?.addons.map((a) => [a.id, a.builds])).toEqual([['plastic-menus', {}]])
+    }
+  })
+
   it('an addon that left the catalogue stays installed and usable', async () => {
     publish(addonRelease([{ id: 'plastic-menus' }]))
     await installAddon('plastic-menus')

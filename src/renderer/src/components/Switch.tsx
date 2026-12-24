@@ -26,14 +26,14 @@ interface RowProps extends Props {
 }
 
 /** A settings row: name and plain explanation on the left, switch on the right. */
-export function SwitchRow({ checked, label, description, onChange }: RowProps) {
+export function SwitchRow({ checked, label, description, disabled, onChange }: RowProps) {
   return (
     <div className="setting-row">
       <span className="setting-text">
         <span className="setting-name">{label}</span>
         <span className="setting-desc">{description}</span>
       </span>
-      <Switch checked={checked} label={label} onChange={onChange} />
+      <Switch checked={checked} label={label} disabled={disabled} onChange={onChange} />
     </div>
   )
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0: Minecraft 26.4 next to 26.3 (not released yet)
+
+- **A new Kairo or Kairo Void install asks for the Minecraft version:** 26.4 (the newest) or 26.3. Installs you
+  already have stay on their version; only you move.
+- **"Make a 26.4 copy"** in a Kairo install's menu: a new install with your Kairo settings, game options, server list
+  and resource packs. Your worlds come along only if you tick them, as copies, with a warning: a world opened in 26.4
+  may not open in 26.3 again. The original install is never changed, and the copy always plays in its own folder,
+  even if your installs share `.minecraft`. Mods you added stay behind, because they are made for 26.3.
+- **Addons can have a jar per Minecraft version.** The launcher downloads them together and gives each install its own.
+
 ## 0.3.0: easier, and matching Kairo 0.5.0
 
 Easier to use, with every option kept: home layouts, backgrounds, per-install looks and every install type.

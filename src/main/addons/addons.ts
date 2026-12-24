@@ -6,12 +6,14 @@ import { sniffImage } from '../imageSniff'
 import { latestKairoRelease } from '../kairo/github'
 import { readFabricModJson } from '../kairo/modjson'
 import { satisfies } from '../kairo/semver'
+import { mcLine } from '../../shared/kairoMc'
 import { listCustom } from '../installs/custom'
 import { renameRetry } from '../fsRetry'
 import { dataPaths } from '../paths'
 import { hashFile } from '../signature'
 import {
   ADDON_ID,
+  addonBuilds,
   addonConflicts,
   addonFile,
   addonGroup,
@@ -19,6 +21,7 @@ import {
   catalogueFile,
   MAX_JAR,
   sha256Hex,
+  type AddonBuild,
   type AddonGroup,
   type CatalogueAddon,
   type Edition
@@ -41,6 +44,8 @@ interface Installed {
   editions: Edition[]
   api: number
   needs: { kairo: string; minecraft: string }
+  /** Jars of their own for newer Minecraft lines, by line. Missing in records from before launcher 0.4.0: none. */
+  builds?: Record<string, AddonBuild>
   /** Missing in records from before groups and clashes: "other", none. */
   group?: AddonGroup
   conflicts?: string[]
@@ -84,7 +89,7 @@ async function load(): Promise<StateFile> {
     const addons: Record<string, Installed> = {}
     if (raw.schema === 1 && raw.addons && typeof raw.addons === 'object') {
       for (const [id, a] of Object.entries(raw.addons)) {
-        if (validInstalled(id, a)) addons[id] = { ...a, group: addonGroup(a.group), conflicts: addonConflicts(a.conflicts, id) }
+        if (validInstalled(id, a)) addons[id] = { ...a, builds: addonBuilds(a.builds, id, a.version), group: addonGroup(a.group), conflicts: addonConflicts(a.conflicts, id) }
       }
     }
     return { schema: 1, addons }
@@ -122,18 +127,31 @@ export function plainRange(range: string): string {
   return v!
 }
 
-type Needs = Pick<Installed, 'editions' | 'api' | 'needs'>
+type Needs = Pick<Installed, 'editions' | 'api' | 'needs' | 'builds'>
 
 /** Why an addon can't be used on this install, in plain words; null if it can. */
 export function whyNot(addon: Needs, edition: Edition, kairoVersion: string, mc: string): string | null {
   if (!addon.editions.includes(edition)) return `is made for ${addon.editions.map((e) => EDITION_NAME[e]).join(' and ')} only`
   if (!satisfies(kairoVersion, addon.needs.kairo)) return `needs Kairo ${plainRange(addon.needs.kairo)} (this install has ${kairoVersion.split('+')[0]})`
-  if (!satisfies(mc, addon.needs.minecraft)) return `needs Minecraft ${plainRange(addon.needs.minecraft)} (this install has ${mc})`
+  if (!satisfies(mc, addon.needs.minecraft) && !lineFor(addon, mc)) return `needs Minecraft ${plainRange(addon.needs.minecraft)} (this install has ${mc})`
   if (addon.api > SOCKETS) return 'needs a newer Kairo than this launcher knows about'
   return null
 }
 
-const needsOf = (a: CatalogueAddon): Needs => ({ editions: a.editions, api: a.api, needs: { kairo: a.kairo, minecraft: a.minecraft } })
+const needsOf = (a: CatalogueAddon): Needs => ({ editions: a.editions, api: a.api, needs: { kairo: a.kairo, minecraft: a.minecraft }, builds: a.builds })
+
+/** The newer Minecraft line whose own jar this Minecraft needs; undefined for the plain jar. */
+function lineFor(addon: Pick<Needs, 'needs' | 'builds'>, mc: string): string | undefined {
+  if (satisfies(mc, addon.needs.minecraft)) return undefined
+  return Object.entries(addon.builds ?? {}).find(([line, b]) => line === mcLine(mc) && satisfies(mc, b.minecraft))?.[0]
+}
+
+const filesOf = (i: Pick<Installed, 'file' | 'sha256' | 'builds'>) => [{ file: i.file, sha256: i.sha256 }, ...Object.values(i.builds ?? {})]
+
+/** True when the catalogue has a newer version, or a jar for a Minecraft version this one was installed without. */
+function behind(c: CatalogueAddon, i: Installed): boolean {
+  return newer(c.version, i.version) || (c.version === i.version && Object.keys(c.builds).some((line) => !i.builds?.[line]))
+}
 
 /** What two addons need to know to tell whether they clash. */
 interface ClashInfo {
@@ -211,7 +229,7 @@ export async function addonsState(fresh = false): Promise<AddonsState> {
       hasPreview: !!c?.preview,
       installed: i?.version ?? null,
       choice,
-      update: i && c && c.version !== i.version && newer(c.version, i.version) ? c.version : null,
+      update: i && c && behind(c, i) ? c.version : null,
       listed: !!c,
       note,
       group: c?.group ?? i?.group ?? 'other',
@@ -230,14 +248,14 @@ function newer(a: string, b: string): boolean {
   return false
 }
 
-/** Downloads and checks an addon's jar, then keeps it in <data>/addons. */
-async function fetchJar(c: CatalogueAddon): Promise<void> {
+/** Downloads and checks one of an addon's jars, then keeps it in <data>/addons. */
+async function fetchJar(c: CatalogueAddon, jar: { file: string; sha256: string }): Promise<void> {
   const result = await addonCatalogue()
   if (!result.catalogue) throw new KairoError('http-status', "The addons list can't be reached right now. Try again later.")
-  const bytes = await catalogueFile(result.catalogue, c.file, MAX_JAR)
-  if (sha256Hex(bytes) !== c.sha256) throw new KairoError('checksum', `${c.name} didn't match its checksum, so it wasn't installed.`)
+  const bytes = await catalogueFile(result.catalogue, jar.file, MAX_JAR)
+  if (sha256Hex(bytes) !== jar.sha256) throw new KairoError('checksum', `${c.name} didn't match its checksum, so it wasn't installed.`)
   await mkdir(dir(), { recursive: true })
-  const tmp = join(dir(), `${c.file}.download`)
+  const tmp = join(dir(), `${jar.file}.download`)
   await writeFile(tmp, bytes)
   try {
     // A real Fabric mod jar for exactly this addon and version.
@@ -245,7 +263,7 @@ async function fetchJar(c: CatalogueAddon): Promise<void> {
     if (!meta || meta.id !== `kairo-addon-${c.id}` || meta.version !== c.version) {
       throw new KairoError('checksum', `${c.name} isn't the addon it says it is, so it wasn't installed.`)
     }
-    await rename(tmp, join(dir(), c.file))
+    await rename(tmp, join(dir(), jar.file))
   } finally {
     await rm(tmp, { force: true })
   }
@@ -262,8 +280,10 @@ export async function installAddon(id: string): Promise<AddonClash | null> {
   const c = result.catalogue?.addons.find((a) => a.id === id)
   if (!c) throw new KairoError('unknown-version', "That addon isn't in the addons list.")
   const before = (await load()).addons[id]
-  if (before?.version === c.version) return null
-  await fetchJar(c)
+  if (before?.version === c.version && !behind(c, before)) return null
+  // Every Minecraft version's jar, so the addon works in each install from the start.
+  const had = new Set(before?.version === c.version ? filesOf(before).map((f) => f.sha256) : [])
+  for (const jar of filesOf(c)) if (!had.has(jar.sha256)) await fetchJar(c, jar)
   const listed = result.catalogue!.addons
   return change(async (state) => {
     const old = state.addons[id]
@@ -288,11 +308,13 @@ export async function installAddon(id: string): Promise<AddonClash | null> {
       editions: c.editions,
       api: c.api,
       needs: { kairo: c.kairo, minecraft: c.minecraft },
+      builds: c.builds,
       group: c.group,
       conflicts: c.conflicts
     }
-    // The old jar goes only once the new one has checked out.
-    if (old && old.file !== c.file) await rm(join(dir(), old.file), { force: true })
+    // The old jars go only once the new ones have checked out.
+    const kept = new Set(filesOf(c).map((f) => f.file))
+    for (const f of old ? filesOf(old) : []) if (!kept.has(f.file)) await rm(join(dir(), f.file), { force: true })
     return found
   })
 }
@@ -306,7 +328,7 @@ export async function uninstallAddon(id: string): Promise<void> {
   await change(async (state) => {
     const i = state.addons[id]
     if (!i) return
-    await rm(join(dir(), i.file), { force: true })
+    for (const f of filesOf(i)) await rm(join(dir(), f.file), { force: true })
     delete state.addons[id]
   })
 }
@@ -374,13 +396,14 @@ export async function addonsForLaunch(edition: Edition, kairoVersion: string, mc
     const result = await addonCatalogue().catch(() => null)
     for (const c of result?.catalogue?.addons ?? []) {
       const i = state.addons[c.id]
-      if (i?.[edition] && newer(c.version, i.version)) await installAddon(c.id).catch(() => undefined)
+      if (i?.[edition] && behind(c, i)) await installAddon(c.id).catch(() => undefined)
     }
     state = await load()
   }
 
   const placed = await handPlaced(modsDir)
   const jars: string[] = []
+  const loaded = new Set<string>()
   const notes: string[] = []
   for (const [id, i] of Object.entries(state.addons)) {
     if (!i[edition]) continue
@@ -391,19 +414,22 @@ export async function addonsForLaunch(edition: Edition, kairoVersion: string, mc
       continue
     }
     const taken = Object.entries(state.addons).find(
-      ([otherId, other]) => jars.includes(join(dir(), other.file)) && clash({ id, conflicts: i.conflicts ?? [] }, { id: otherId, conflicts: other.conflicts ?? [] })
+      ([otherId, other]) => loaded.has(otherId) && clash({ id, conflicts: i.conflicts ?? [] }, { id: otherId, conflicts: other.conflicts ?? [] })
     )
     if (taken) {
       notes.push(`${i.name} isn't loaded: it doesn't go together with ${taken[1].name}. Choose one on the Addons page.`)
       continue
     }
-    const path = join(dir(), i.file)
+    const line = lineFor(i, mc)
+    const jar = line ? i.builds![line]! : i
+    const path = join(dir(), jar.file)
     const hash = await hashFile(path, 'sha256').catch(() => null)
-    if (hash !== i.sha256) {
+    if (hash !== jar.sha256) {
       notes.push(`${i.name} isn't loaded: its file is missing or damaged. Install it again on the Addons page.`)
       continue
     }
     jars.push(path)
+    loaded.add(id)
   }
   return { jars, notes }
 }

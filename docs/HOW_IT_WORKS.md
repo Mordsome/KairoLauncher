@@ -113,7 +113,7 @@ Quilt isn't supported.
 
 Plain Minecraft installs are real installs too (`installs/vanilla-<version>`), made the first
 time a version is played. In the **Library**, an install's **⋯** button (or right-clicking it) has Mods, Logs,
-Appearance, Open folder, Rename, Duplicate, Change version and Delete. Every install can be
+Appearance, Open folder, Rename, Duplicate, Make a 26.4 copy (Kairo installs on an older Minecraft), Change version and Delete. Every install can be
 renamed (only the name changes, not the folder), duplicated (worlds, settings and mods are
 copied; logs and crash reports aren't), moved to another Minecraft version (the mods the
 launcher added are swapped on the next Play; modpacks, Forge and OptiFine can't, since they're

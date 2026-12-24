@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { LogView } from '../../../shared/api'
 import { Modal } from '../components/Modal'
 import { rovingKeyDown, rovingTabIndex } from '../components/roving'
+import { SwitchRow } from '../components/Switch'
 import { useStore, type Install } from '../state/store'
 
 type Problem = { title: string; message: string } | null
@@ -147,6 +148,56 @@ export function ChangeVersionDialog({ install, onDone, onClose }: { install: Ins
           </button>
         ))}
       </div>
+      <ProblemLine problem={problem} />
+    </Modal>
+  )
+}
+
+/** "Make a 26.4 copy": a new Kairo install for a newer Minecraft. The original stays as it is. */
+export function KairoCopyDialog({ install, mc, onDone, onClose }: { install: Install; mc: string; onDone(id: string): void; onClose(): void }) {
+  const [worlds, setWorlds] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<Problem>(null)
+  const make = async () => {
+    setBusy(true)
+    setProblem(null)
+    try {
+      const r = await window.kairo.installs.copyKairo(install.id, mc, worlds)
+      if (r.ok) onDone(r.install.id)
+      else setProblem(r.error)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Modal
+      title={`Make a ${mc} copy`}
+      onClose={() => !busy && onClose()}
+      actions={
+        <>
+          <button type="button" className="btn-ghost" onClick={onClose} disabled={busy}>
+            Cancel
+          </button>
+          <button type="button" className="btn-accent" onClick={() => void make()} disabled={busy} data-autofocus>
+            {busy ? 'Copying…' : 'Make the copy'}
+          </button>
+        </>
+      }
+    >
+      <p className="modal-text">
+        A new install for Minecraft {mc} with the Kairo settings, game options, server list and resource packs of {install.name}. {install.name} stays
+        on {install.mc}, exactly as it is.
+      </p>
+      <p className="modal-note">
+        Mods you added stay behind, because they are made for {install.mc}. The copy keeps its own folder, also if your installs share .minecraft.
+      </p>
+      <SwitchRow
+        checked={worlds}
+        label="Copy my worlds too"
+        description={`A world opened in ${mc} may not open in ${install.mc} again. Only the copies change; your own worlds stay as they are.`}
+        disabled={busy}
+        onChange={setWorlds}
+      />
       <ProblemLine problem={problem} />
     </Modal>
   )

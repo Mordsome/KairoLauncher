@@ -331,7 +331,7 @@ export class GameSession {
     }
     await writeCustom({ ...record, loaderVersion, versionId: version.id, mods })
     stages.mods.done = true
-    const share = { allowed: canShare(record.loader, record.modpack !== null), fabric: record.loader === 'fabric' }
+    const share = { allowed: !record.ownFolder && canShare(record.loader, record.modpack !== null), fabric: record.loader === 'fabric' }
     return { version, javaPath, gamePath: dir, recordDir: dir, share }
   }
 

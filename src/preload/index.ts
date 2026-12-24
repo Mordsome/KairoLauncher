@@ -82,6 +82,8 @@ const api: KairoApi = {
     importModpack: () => ipcRenderer.invoke(IPC.installsImportModpack) as Promise<CreateResult>,
     rename: (id: string, name: string) => ipcRenderer.invoke(IPC.installsRename, String(id), String(name)) as Promise<LibraryResult>,
     duplicate: (id: string) => ipcRenderer.invoke(IPC.installsDuplicate, String(id)) as Promise<LibraryResult>,
+    copyKairo: (id: string, mc: string, worlds: boolean) =>
+      ipcRenderer.invoke(IPC.installsCopyKairo, String(id), String(mc), worlds === true) as Promise<LibraryResult>,
     setLook: (id: string, look: InstallLook | null) =>
       ipcRenderer.invoke(IPC.installsSetLook, String(id), look ? { accent: String(look.accent), rounding: String(look.rounding) } : null) as Promise<LibraryResult>,
     remove: (id: string) =>

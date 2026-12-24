@@ -2,7 +2,8 @@ import { rovingKeyDown, rovingTabIndex } from '../components/roving'
 import { useStore, type Install } from '../state/store'
 
 /** Installs that can share .minecraft: their mods load from their own folder (or they have none). */
-export function sharesMinecraft(install: Pick<Install, 'edition' | 'loader' | 'modpack'>): boolean {
+export function sharesMinecraft(install: Pick<Install, 'edition' | 'loader' | 'modpack' | 'ownFolder'>): boolean {
+  if (install.ownFolder) return false
   if (install.edition === 'kairo' || install.edition === 'void' || install.edition === 'vanilla') return true
   return install.edition === 'other' && install.loader === 'fabric' && !install.modpack
 }

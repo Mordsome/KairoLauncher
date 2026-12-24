@@ -270,7 +270,8 @@ test('New install: every kind, live versions, Modrinth extras, Forge and OptiFin
   await page.getByRole('button', { name: 'New install', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'New install' })
   // Kairo: its own version list.
-  await expect(dialog.getByRole('radio', { name: 'Minecraft 26.3', exact: true })).toBeVisible()
+  await expect(dialog.getByRole('radio', { name: '26.4 (newest)', exact: true })).toHaveAttribute('aria-checked', 'true')
+  await expect(dialog.getByRole('radio', { name: '26.3', exact: true })).toBeVisible()
   await shot('13-new-install-kairo')
   // Fabric: versions live from Fabric, extras from Modrinth.
   await dialog.getByRole('radio', { name: /^Fabric/ }).click()

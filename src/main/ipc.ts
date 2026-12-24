@@ -10,6 +10,7 @@ import { listVersions } from './game/manifest'
 import type { GameSession } from './game/session'
 import { kairoStatus } from './kairo/status'
 import { adoptKairoInstalls, adoptVanillaFolders, isLook, listCustom, toInfo } from './installs/custom'
+import { copyKairoInstall } from './installs/kairoCopy'
 import { changeVersion, deleteInstall, duplicateInstall, openInstallFolder, refDir, renameInstall, setInstallLook, setKairoKeepUpdated, sharedGameDir } from './installs/library'
 import { checkCustomJava } from './game/java'
 import { loadSettings, saveSettings } from './settings'
@@ -359,6 +360,11 @@ export function registerIpc(session: GameSession): void {
   ipcMain.handle(IPC.installsDuplicate, (event, id: unknown) => {
     if (!fromApp(event) || !isId(id)) throw new Error('Not allowed')
     return idle() ? duplicateInstall(id) : busy
+  })
+
+  ipcMain.handle(IPC.installsCopyKairo, (event, id: unknown, mc: unknown, worlds: unknown) => {
+    if (!fromApp(event) || !isId(id) || !isMc(mc) || typeof worlds !== 'boolean') throw new Error('Not allowed')
+    return idle() ? copyKairoInstall(id, mc, worlds) : busy
   })
 
   ipcMain.handle(IPC.installsSetLook, (event, id: unknown, look: unknown) => {

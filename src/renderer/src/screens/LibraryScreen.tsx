@@ -6,7 +6,8 @@ import { Menu, type MenuItem } from '../components/Menu'
 import { AppearanceDialog } from './AppearanceDialog'
 import { LOADERS } from '../data/catalog'
 import { selectionFor, useStore, type Install } from '../state/store'
-import { ChangeVersionDialog, DeleteDialog, LogsDialog, RenameDialog } from './LibraryDialogs'
+import { canCopyTo, KAIRO_MC_DEFAULT } from '../../../shared/kairoMc'
+import { ChangeVersionDialog, DeleteDialog, KairoCopyDialog, LogsDialog, RenameDialog } from './LibraryDialogs'
 import { ModsDialog } from './ModsDialog'
 import { sharesMinecraft } from './GameFolderCard'
 import { NewInstallDialog } from './NewInstallDialog'
@@ -15,6 +16,10 @@ import { installState, orderInstalls } from './Picker'
 /** Modpacks pin their own versions; Forge and OptiFine need a new installer file; Kairo picks its own. */
 function canChangeVersion(i: Install): boolean {
   return !i.modpack && i.loader !== 'forge' && i.loader !== 'optifine' && i.edition !== 'kairo' && i.edition !== 'void'
+}
+
+function isKairoInstall(i: Install): boolean {
+  return i.edition === 'kairo' || i.edition === 'void'
 }
 
 function hasMods(i: Install): boolean {
@@ -70,7 +75,7 @@ export function LibraryScreen({ active }: { active: boolean }) {
   const refreshCustom = useStore((s) => s.refreshCustom)
   const sharedSetting = useStore((s) => s.settings.sharedMinecraft && s.info?.minecraftFolder != null)
   const sharedNow = !!detail && sharedSetting && sharesMinecraft(detail)
-  const [dialog, setDialog] = useState<'logs' | 'rename' | 'version' | 'delete' | 'mods' | 'new' | 'look' | null>(null)
+  const [dialog, setDialog] = useState<'logs' | 'rename' | 'version' | 'delete' | 'mods' | 'new' | 'look' | 'copy' | null>(null)
   const [menu, setMenu] = useState<{ id: string; at: { x: number; y: number } } | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
   const modsFor = useStore((s) => s.modsFor)
@@ -122,6 +127,9 @@ export function LibraryScreen({ active }: { active: boolean }) {
       { label: 'Open folder', onSelect: () => void window.kairo.installs.openFolder(i.id) },
       { label: 'Rename', onSelect: open('rename'), separated: true },
       { label: 'Duplicate', onSelect: () => void duplicate(i), disabled: running },
+      ...(isKairoInstall(i) && canCopyTo(i.mc, KAIRO_MC_DEFAULT)
+        ? [{ label: `Make a ${KAIRO_MC_DEFAULT} copy`, onSelect: open('copy'), disabled: running }]
+        : []),
       ...(canChangeVersion(i) ? [{ label: 'Change version', onSelect: open('version'), disabled: running }] : []),
       { label: 'Delete', onSelect: open('delete'), disabled: running, danger: true, separated: true }
     ]
@@ -272,6 +280,17 @@ export function LibraryScreen({ active }: { active: boolean }) {
       {detail && dialog === 'mods' && <ModsDialog install={detail} onClose={done} />}
       {detail && dialog === 'rename' && <RenameDialog install={detail} onDone={done} onClose={close} />}
       {detail && dialog === 'version' && <ChangeVersionDialog install={detail} onDone={done} onClose={close} />}
+      {detail && dialog === 'copy' && (
+        <KairoCopyDialog
+          install={detail}
+          mc={KAIRO_MC_DEFAULT}
+          onDone={(id) => {
+            done()
+            void refreshCustom().then(() => setLibrarySel(id))
+          }}
+          onClose={close}
+        />
+      )}
       {detail && dialog === 'look' && <AppearanceDialog install={detail} onClose={close} />}
       {menu && menuInstall && <Menu label={`More for ${menuInstall.name}`} items={menuItems(menuInstall)} at={menu.at} onClose={closeMenu} />}
       {detail && dialog === 'delete' && <DeleteDialog install={detail} onDone={done} onClose={close} />}

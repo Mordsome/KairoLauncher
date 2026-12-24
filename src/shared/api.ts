@@ -27,6 +27,7 @@ export const IPC = {
   installsImportModpack: 'installs:import-modpack',
   installsRename: 'installs:rename',
   installsDuplicate: 'installs:duplicate',
+  installsCopyKairo: 'installs:copy-kairo',
   installsSetLook: 'installs:setLook',
   installsDelete: 'installs:delete',
   installsChangeVersion: 'installs:change-version',
@@ -232,6 +233,8 @@ export interface CustomInstallInfo {
   kairo: { edition: KairoEdition; keepUpdated: boolean; version: string | null } | null
   /** The player's own look for this install; null means the default (Kairo, or Void for Kairo Void). */
   look: InstallLook | null
+  /** Never plays in a shared .minecraft (a copy for a newer Minecraft). */
+  ownFolder: boolean
 }
 
 /** What a new install is built on: Kairo or Kairo Void, a loader, or plain Minecraft. */
@@ -470,6 +473,8 @@ export interface KairoApi {
     importModpack(): Promise<CreateResult>
     rename(id: string, name: string): Promise<LibraryResult>
     duplicate(id: string): Promise<LibraryResult>
+    /** A new Kairo install for a newer Minecraft with this one's settings, and its worlds if asked. The original isn't touched. */
+    copyKairo(id: string, mc: string, worlds: boolean): Promise<LibraryResult>
     /** null puts the default look back. */
     setLook(id: string, look: InstallLook | null): Promise<LibraryResult>
     /** Moves the install's folder to the Recycle Bin / Trash. */

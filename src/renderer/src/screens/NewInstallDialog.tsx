@@ -122,8 +122,8 @@ function Setup({ kind, onCreated }: { kind: Kind; onCreated(install: CustomInsta
   }, [kind, isKairo, loader, live, showSnapshots])
 
   const list = all ?? []
-  const mcOk = list.includes(mc) ? mc : (POPULAR.find((p) => list.includes(p)) ?? list[0] ?? '')
-  const popular = POPULAR.filter((p) => list.includes(p)).slice(0, 5)
+  const mcOk = list.includes(mc) ? mc : ((isKairo ? list[0] : POPULAR.find((p) => list.includes(p))) ?? list[0] ?? '')
+  const popular = isKairo ? list : POPULAR.filter((p) => list.includes(p)).slice(0, 5)
   const shortList = popular.length ? (popular.includes(mcOk) ? popular : [...popular, mcOk]) : list.slice(0, 5)
   const shown = more ? list : shortList
 
@@ -183,7 +183,7 @@ function Setup({ kind, onCreated }: { kind: Kind; onCreated(install: CustomInsta
     <div className="setup">
       <div className="field">
         <span className="field-label" id="nv-mc">
-          {isKairo ? 'Version' : 'Minecraft version'}
+          Minecraft version
         </span>
         <div
           role="radiogroup"
@@ -204,7 +204,7 @@ function Setup({ kind, onCreated }: { kind: Kind; onCreated(install: CustomInsta
               tabIndex={rovingTabIndex(v === mcOk)}
               onClick={() => setMc(v)}
             >
-              {isKairo ? `Minecraft ${v}` : v}
+              {isKairo && v === list[0] ? `${v} (newest)` : v}
             </button>
           ))}
           {all && list.length > shortList.length && (
@@ -213,7 +213,7 @@ function Setup({ kind, onCreated }: { kind: Kind; onCreated(install: CustomInsta
             </button>
           )}
         </div>
-        {isKairo && <span className="modal-note">The newest {kindName} for this version, checked against its release. More versions come with new Kairo releases.</span>}
+        {isKairo && <span className="modal-note">The newest {kindName} for this version, checked against its release. Pick the version your server uses.</span>}
       </div>
 
       {(kind === 'fabric' || kind === 'neoforge') && (extras === null || extras.length > 0) && (

@@ -82,6 +82,8 @@ export interface FakeAddon {
   preview?: boolean
   group?: string
   conflicts?: string[]
+  /** Newer Minecraft lines with a jar of their own. */
+  builds?: string[]
 }
 
 /** Every file of a release holding these addons, SHA256SUMS.txt matching (until a test changes something). */
@@ -93,6 +95,13 @@ export function addonRelease(addons: FakeAddon[]): Record<string, Buffer> {
     files[file] = fakeAddonJar(a.id, version)
     if (a.icon) files[`${a.id}.png`] = tinyPng()
     if (a.preview) files[`${a.id}-preview.png`] = tinyPng()
+    const builds = Object.fromEntries(
+      (a.builds ?? []).map((line) => {
+        const name = `kairo-addon-${a.id}-mc${line}-${version}.jar`
+        files[name] = zip({ 'fabric.mod.json': JSON.stringify({ schemaVersion: 1, id: `kairo-addon-${a.id}`, version, name: `${a.id} for ${line}` }) })
+        return [line, { file: name, sha256: sha256(files[name]), size: files[name].length, minecraft: `~${line}` }]
+      })
+    )
     return {
       id: a.id,
       name: a.name ?? a.id,
@@ -111,6 +120,7 @@ export function addonRelease(addons: FakeAddon[]): Record<string, Buffer> {
       tags: ['look'],
       ...(a.group !== undefined ? { group: a.group } : {}),
       ...(a.conflicts ? { conflicts: a.conflicts } : {}),
+      ...(a.builds ? { builds } : {}),
       somethingNew: 'ignored by old launchers'
     }
   })
