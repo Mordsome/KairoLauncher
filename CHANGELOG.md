@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0: Minecraft 26.4 next to 26.3 (not released yet)
+## 0.4.0: Minecraft 26.4 next to 26.3
 
 - **A new Kairo or Kairo Void install asks for the Minecraft version:** 26.4 (the newest) or 26.3. Installs you
   already have stay on their version; only you move.
